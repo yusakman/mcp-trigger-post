@@ -1,0 +1,303 @@
+# mcp-trigger-post — Architecture
+
+Companion to [`PLAN.md`](./PLAN.md). Diagrams are given in ASCII (renders anywhere)
+and Mermaid (renders on GitHub).
+
+---
+
+## 1. System context
+
+```
+                          ┌───────────────────────────────┐
+                          │  LLM Host                      │
+                          │  Claude Desktop / Claude CLI / │
+                          │  Cursor / ChatGPT / Gemini     │
+                          └───────────────┬───────────────┘
+                                          │  MCP (stdio, JSON-RPC)
+                          ┌───────────────▼───────────────┐
+                          │  @mcp-trigger-post/mcp         │
+                          │  tools · resources · prompts    │
+                          └───────────────┬───────────────┘
+                                          │  in-process API
+   ┌──────────────────────────────────────▼──────────────────────────────────────┐
+   │                          @mcp-trigger-post/core                              │
+   │                                                                              │
+   │  Scheduler ─► Engine ─► Matcher ─► Planner ─► Policy ─► Dispatcher            │
+   │      │           │         │          │          │           │                │
+   │      └───────────┴─────────┴──────────┴──────────┴───────────┘                │
+   │                             Store (SQLite)                                    │
+   │        seen_posts · cursors · actions · rate_events · author_cooldowns        │
+   └────────┬───────────────────────────────────────────────────────┬─────────────┘
+            │  SourceProvider interface                TargetProvider interface    │
+   ┌────────▼───────────────────────┐                ┌───────────────▼────────────┐
+   │ reddit  bluesky  rss/hn        │                │ reddit  bluesky  x          │
+   │ x  firecrawl  apify  linkedin  │                │ linkedin  buffer            │
+   └────────────────────────────────┘                └─────────────────────────────┘
+```
+
+```mermaid
+flowchart TB
+  Host[LLM Host: Claude / GPT / Gemini] -->|MCP stdio| MCP[MCP Server]
+  MCP -->|in-process| Core[Core Engine]
+  Core --> Store[(SQLite Store)]
+  Core -->|SourceProvider| S[Sources: reddit, bluesky, rss, x, firecrawl, apify]
+  Core -->|TargetProvider| T[Targets: reddit, bluesky, x, linkedin, buffer]
+  Core -->|LLM adapter| LLM[OpenAI / Anthropic / Google / local]
+```
+
+---
+
+## 2. Runtime pipeline
+
+```
+            ┌──────────────────────────────────────────────────────────────┐
+            │                         SCHEDULER                             │
+            │  per-trigger cron / every:5m   (long-running worker process)   │
+            └───────────────────────────┬──────────────────────────────────┘
+                                        │ due triggers
+                                        ▼
+   ┌───────────┐   posts    ┌───────────┐   Post   ┌───────────┐  unseen  ┌───────────┐
+   │  SCAN     │──────────► │ NORMALIZE │────────► │  DEDUPE   │────────► │  MATCH    │
+   │  sources  │            │ → Post    │          │ (Store)   │          │ conditions│
+   └───────────┘            └───────────┘          └───────────┘          └─────┬─────┘
+                                                                                │ match
+                                                                                ▼
+   ┌───────────┐  auto   ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐
+   │  DELIVER  │◄────────│  GENERATE │◄─│  POLICY   │◄─│  PLANNER  │◄─│ MatchEvent│
+   │  target   │         │  reply    │  │ guard/rate│  │  → Action │  └───────────┘
+   └─────┬─────┘         │  (LLM)    │  └─────┬─────┘  └───────────┘
+         │               └───────────┘        │ approval
+         ▼                                     ▼
+   ┌───────────┐                          ┌───────────┐       approve
+   │  RECORD   │                          │  PENDING  │◄─────────────────────┐
+   │  result   │                          │  QUEUE    │    CLI · MCP tool ·   │
+   └─────┬─────┘                          └───────────┘    file · web UI      │
+         ▼                                                                     │
+   ┌───────────┐   ┌───────────────────────────────────────────────────────┐  │
+   │ CHECKPOINT│   │  Human reviews pending action ────────────────────────┘  │
+   │  cursor   │   │  (edit text → approve → re-enters Delivered)            │
+   └───────────┘   └─────────────────────────────────────────────────────────┘
+```
+
+```mermaid
+sequenceDiagram
+  participant Sch as Scheduler
+  participant Src as SourceProvider
+  participant St as Store (SQLite)
+  participant Mt as Matcher
+  participant LLM as LLM Adapter
+  participant Po as Policy
+  participant Tgt as TargetProvider
+  participant Hu as Human (CLI/MCP)
+
+  Sch->>Src: scan(trigger, cursor)
+  Src-->>Sch: posts[] + nextCursor
+  Sch->>St: dedupe(provider, sourceId)
+  St-->>Sch: unseen posts
+  Sch->>Mt: evaluate(conditions)
+  Mt->>LLM: judge (only if llm-condition)
+  LLM-->>Mt: score/decision
+  Mt-->>Sch: match events
+  Sch->>Po: check(rateLimit, cooldown, guardrails)
+  Po-->>Sch: decision (approval | auto | block)
+  Sch->>LLM: generate reply (persona + context)
+  LLM-->>Sch: reply text
+  alt auto
+    Sch->>Tgt: publish(reply)
+    Tgt-->>Sch: result
+  else approval
+    Sch->>St: enqueue(pending action)
+    Hu->>St: list_pending
+    Hu->>Sch: approve_reply(id)
+    Sch->>Tgt: publish(reply)
+  end
+  Sch->>St: record result + checkpoint(cursor)
+```
+
+---
+
+## 3. Monorepo layout
+
+```
+mcp-trigger-post/
+├─ package.json                 # pnpm workspaces root
+├─ pnpm-workspace.yaml
+├─ tsconfig.base.json
+├─ PLAN.md
+├─ ARCHITECTURE.md
+├─ packages/
+│  ├─ core/                     # @mcp-trigger-post/core
+│  │  ├─ src/config/            # Zod schema + YAML loader + ${VAR} interpolation
+│  │  ├─ src/engine/            # scheduler, runner, pipeline stages
+│  │  ├─ src/match/             # keyword/regex/author/metrics/llm matchers
+│  │  ├─ src/policy/            # rate limit, cooldown, guardrails
+│  │  ├─ src/llm/               # provider-agnostic adapter + adapters/*
+│  │  ├─ src/store/             # SQLite driver + migrations
+│  │  ├─ src/providers/         # ProviderModule interface + loader/registry
+│  │  └─ src/types.ts           # Post, ScanRequest, PublishRequest, ...
+│  ├─ mcp/                      # @mcp-trigger-post/mcp  (stdio server)
+│  ├─ cli/                      # @mcp-trigger-post/cli  (start, run, queue, approve)
+│  ├─ integrations/             # one package per network (community-friendly)
+│  │  ├─ rss/  reddit/  bluesky/  twitter/  linkedin/  firecrawl/  apify/  buffer/
+│  │  └─ (each: provider module + zod options schema + README)
+│  └─ web/                      # (phase 6) local approval dashboard
+├─ examples/
+│  ├─ reddit-brand-monitor/
+│  ├─ rss-hn-keyword-reply/
+│  └─ bluesky-mention-auto/
+├─ docs/
+└─ .github/workflows/           # ci (lint, typecheck, test), release
+```
+
+---
+
+## 4. Core interfaces
+
+### 4.1 Provider module (the plugin contract)
+
+```ts
+export type Capability = "scan" | "post" | "reply" | "quote" | "comment" | "dm";
+
+export interface ProviderModule<Opts = unknown> {
+  id: string;                               // "reddit" | "bluesky" | ...
+  kind: "source" | "target" | "both";
+  capabilities: Capability[];
+  optionsSchema: ZodSchema<Opts>;           // validates YAML `options`
+  create(cfg: ProviderConfig<Opts>, ctx: RuntimeContext): SourceProvider | TargetProvider;
+}
+
+export interface SourceProvider {
+  scan(req: ScanRequest): Promise<ScanResult>;
+}
+
+export interface TargetProvider {
+  publish(req: PublishRequest): Promise<PublishResult>;
+}
+```
+
+### 4.2 Exchange types
+
+```ts
+export interface ScanRequest {
+  query: { keywords?: string[]; accounts?: string[]; channels?: string[]; since?: string };
+  cursor?: string;
+  limit?: number;
+}
+export interface ScanResult { posts: Post[]; nextCursor?: string; hasMore: boolean; }
+
+export interface PublishRequest {
+  mode: "reply" | "post" | "quote" | "comment" | "dm";
+  text: string;
+  inReplyTo?: { provider: string; sourceId: string; url: string };
+  channel?: string;                         // subreddit / board
+  dryRun?: boolean;
+}
+export interface PublishResult { ok: boolean; url?: string; id?: string; error?: string; }
+
+export interface Post {
+  provider: string; sourceId: string; url: string;
+  author: { id: string; handle: string; name?: string };
+  text: string; createdAt: string; lang?: string;
+  metrics?: { likes?: number; replies?: number; reposts?: number; score?: number };
+  context?: { channel?: string; threadId?: string; parentId?: string };
+  raw: unknown;
+}
+```
+
+---
+
+## 5. Storage (SQLite)
+
+```
+posts_seen        (trigger_id, provider, source_id, first_seen)
+                  PRIMARY KEY (trigger_id, provider, source_id)
+
+cursors           (provider, source_name, cursor, updated_at)
+
+actions           (id, trigger_id, provider, source_id, target_id, mode,
+                   status, reply_text, context_json,
+                   created_at, decided_at, posted_at, result_json, error)
+                  status ∈ pending|approved|posted|rejected|failed|skipped|blocked
+                  UNIQUE (trigger_id, provider, source_id)   -- idempotency
+
+rate_events       (trigger_id, ts)                          -- windowed rate limits
+author_cooldowns  (trigger_id, provider, author_id, last_action_at)
+```
+
+- **WAL mode** + busy timeout for single-file, multi-process safety.
+- Migrations are versioned (`store/migrations/*.sql`), applied on startup.
+- Store is behind a `Store` interface so Postgres/Redis/KV adapters can be added later.
+
+---
+
+## 6. MCP server surface
+
+```
+TOOLS
+  triggers:  list_triggers · get_trigger · upsert_trigger · delete_trigger
+  run:       run_trigger_now { name, dryRun } · test_source { source, query }
+  approvals: list_pending · draft_reply · approve_reply · edit_and_approve · reject_reply
+  meta:      list_providers · get_status
+
+RESOURCES
+  trigger://config     (read/write triggers.yaml)
+  queue://pending      (read)
+  log://actions        (read, paginated)
+```
+
+Transport: **stdio** (bundled as `mcp-trigger-post mcp`). The MCP server is a thin
+adapter over `core` — all business logic lives in core so the CLI and library share it.
+
+---
+
+## 7. Extension flow (how a third party adds Mastodon)
+
+```
+1. pnpm create provider  (scaffolds packages/integrations/mastodon)
+2. implement ProviderModule (id, capabilities, optionsSchema, create)
+3. implement scan() and/or publish() against Mastodon API
+4. publish to npm as  mcp-trigger-post-mastodon
+5. user:  providers: [mcp-trigger-post-mastodon]   in YAML
+6. done — core, mcp, cli untouched.
+```
+
+Provider loader resolves modules from: built-ins → local `providers:` list → npm names.
+
+---
+
+## 8. Failure & reliability model
+
+| Concern | Handling |
+|---|---|
+| Duplicate actions | DB unique `(trigger_id, provider, source_id)` — insert-or-skip |
+| Source rate limits | Per-provider token bucket + exponential backoff; honor `Retry-After` |
+| Partial scan failure | Per-source try/catch; one bad source never aborts a tick; cursor not advanced |
+| Crash mid-publish | Actions are transactional: `pending` rows replay after restart |
+| LLM refusal / failure | Falls back to `pending` (never auto-posts ungenerated text) |
+| Secret leakage | Env-only, `${VAR}` interpolation, redaction filter on all logs + MCP output |
+| Runaway posting | Hard rate caps + cooldown, enforced below the LLM layer |
+
+---
+
+## 9. Threat model (brief)
+
+- **Prompt injection via scanned content** → scan text is treated as *data*, never
+  instructions; matcher/planner prompts are structured and content is fenced.
+- **Model trying to auto-post** → the model cannot bypass `Policy`; approval + rate
+  limits are code, not prompt rules.
+- **Malicious provider plugin** → plugins are user-installed code (documented trust
+  boundary); core validates all plugin I/O against schemas.
+- **Config exfiltration** → `${VAR}` names persisted, values never written to disk/MCP.
+
+---
+
+## 10. Build / tooling
+
+- **Package manager:** pnpm workspaces · **Language:** TypeScript (ESM, ≥ Node 20)
+- **Validation:** Zod for config + provider options
+- **DB:** better-sqlite3 (sync, fast) behind a `Store` interface
+- **Scheduling:** croner (in-process) — revisit in open question #1
+- **MCP:** `@modelcontextprotocol/sdk` (stdio)
+- **LLM:** thin adapter interface; `openai` / `@anthropic-ai/sdk` / `@google/generative-ai` / OpenAI-compatible base URL
+- **Testing:** vitest unit + recorded-fixture integration tests per provider
+- **CI:** lint (eslint) · typecheck (tsc) · test · changesets for versioning

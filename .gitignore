@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# local runtime state + secrets
+.mcp-trigger-post/
+.env
+.env.*
+!.env.example
+
+# logs / editor / os
+*.log
+.DS_Store
+Thumbs.db
