@@ -1,7 +1,7 @@
 /**
  * Core domain types — the canonical vocabulary shared by every stage of the engine.
  *
- * These mirror ARCHITECTURE.md §4 (interfaces) and PLAN.md §7 (provider contract).
+ * These mirror docs/ARCHITECTURE.md §4 (interfaces) and docs/ROADMAP.md §7 (provider contract).
  */
 
 /** What a provider module is able to do. */
@@ -102,7 +102,7 @@ export interface TargetProvider {
 }
 
 /**
- * The plugin contract (ARCHITECTURE.md §4.1). Third parties implement this and
+ * The plugin contract (docs/ARCHITECTURE.md §4.1). Third parties implement this and
  * publish it as an npm package; the core never changes to add a network.
  */
 export interface ProviderModule<Opts = unknown> {

@@ -1,5 +1,5 @@
 /**
- * Redaction for anything we log or expose over MCP (ARCHITECTURE.md §8).
+ * Redaction for anything we log or expose over MCP (docs/ARCHITECTURE.md §8).
  * Any string value stored under a secret-looking key is replaced with `***`.
  */
 

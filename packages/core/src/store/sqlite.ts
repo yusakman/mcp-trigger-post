@@ -4,7 +4,7 @@ import type { PublishMode } from "../types";
 import type { ActionRecord, ActionStatus, ActionUpdate, NewAction, Store } from "./types";
 
 /**
- * SQLite-backed {@link Store} (ARCHITECTURE.md §5).
+ * SQLite-backed {@link Store} (docs/ARCHITECTURE.md §5).
  *
  * - WAL + busy timeout make a single file safe for a running worker plus CLI/MCP readers.
  * - Migrations are versioned through `PRAGMA user_version`, applied lazily on startup.

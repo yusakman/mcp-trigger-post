@@ -1,8 +1,11 @@
-# mcp-trigger-post — Plan
+# mcp-trigger-post — Roadmap
 
 > Open-source (MIT) trigger engine + MCP server that watches social/web sources and
 > reacts (reply / post / quote / comment) through the destinations you choose.
 > Bring your own API keys. No SaaS, no hosted backend, no vendor lock-in.
+
+Project scope, locked decisions, the config/provider contracts, and the phased roadmap.
+For the system design, see [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ---
 

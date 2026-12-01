@@ -2,7 +2,7 @@ import type { ProviderModule } from "../types";
 
 /**
  * Resolves provider modules by id: built-ins first, then npm packages via dynamic import
- * (ARCHITECTURE.md §7). The importer is injectable so this stays testable without I/O.
+ * (docs/ARCHITECTURE.md §7). The importer is injectable so this stays testable without I/O.
  */
 
 export type ModuleImporter = (specifier: string) => Promise<unknown>;

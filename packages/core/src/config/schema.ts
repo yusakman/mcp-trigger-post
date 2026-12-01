@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * The v1 config schema (PLAN.md §6). Zod validates structure and applies defaults;
+ * The v1 config schema (docs/ROADMAP.md §6). Zod validates structure and applies defaults;
  * the loader (see ./loader.ts) parses YAML/JSON and interpolates `${VAR}` first.
  */
 

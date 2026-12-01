@@ -2,7 +2,7 @@
  * @mcp-trigger-post/core — public surface.
  *
  * Vendor-neutral trigger engine: config, providers, matching, policy, storage.
- * See PLAN.md and ARCHITECTURE.md at the repo root.
+ * See docs/ROADMAP.md and docs/ARCHITECTURE.md.
  */
 
 export * from "./types";

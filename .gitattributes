@@ -1,0 +1,13 @@
+# Store LF in the repository and check out LF everywhere.
+# CI runs on Linux; contributors may be on Windows or macOS.
+* text=auto eol=lf
+
+# Never normalise binaries.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

@@ -1,6 +1,6 @@
 # mcp-trigger-post — Architecture
 
-Companion to [`PLAN.md`](./PLAN.md). Diagrams are given in ASCII (renders anywhere)
+Companion to [`ROADMAP.md`](./ROADMAP.md). Diagrams are given in ASCII (renders anywhere)
 and Mermaid (renders on GitHub).
 
 ---
@@ -123,8 +123,16 @@ mcp-trigger-post/
 ├─ package.json                 # pnpm workspaces root
 ├─ pnpm-workspace.yaml
 ├─ tsconfig.base.json
-├─ PLAN.md
-├─ ARCHITECTURE.md
+├─ README.md
+├─ LICENSE                      # MIT
+├─ CONTRIBUTING.md
+├─ CODE_OF_CONDUCT.md
+├─ SECURITY.md
+├─ CHANGELOG.md
+├─ .gitattributes
+├─ docs/
+│  ├─ ROADMAP.md                # scope, decisions, config/provider contracts, roadmap
+│  └─ ARCHITECTURE.md           # this file
 ├─ packages/
 │  ├─ core/                     # @mcp-trigger-post/core
 │  │  ├─ src/config/            # Zod schema + YAML loader + ${VAR} interpolation
@@ -145,7 +153,6 @@ mcp-trigger-post/
 │  ├─ reddit-brand-monitor/
 │  ├─ rss-hn-keyword-reply/
 │  └─ bluesky-mention-auto/
-├─ docs/
 └─ .github/workflows/           # ci (lint, typecheck, test), release
 ```
 

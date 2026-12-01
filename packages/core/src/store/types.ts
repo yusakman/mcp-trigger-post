@@ -1,7 +1,7 @@
 import type { PublishMode } from "../types";
 
 /**
- * Store contract + records (ARCHITECTURE.md §5). The engine depends on this interface,
+ * Store contract + records (docs/ARCHITECTURE.md §5). The engine depends on this interface,
  * never on a concrete database, so Postgres/Redis adapters can be added later.
  */
 

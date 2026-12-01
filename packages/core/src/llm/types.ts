@@ -1,5 +1,5 @@
 /**
- * Provider-agnostic LLM adapter (PLAN.md §3, ARCHITECTURE.md §10). Concrete OpenAI /
+ * Provider-agnostic LLM adapter (docs/ROADMAP.md §3, docs/ARCHITECTURE.md §10). Concrete OpenAI /
  * Anthropic / Google / local adapters land in Phase 4.
  */
 

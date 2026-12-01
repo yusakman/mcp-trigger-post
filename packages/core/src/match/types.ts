@@ -1,7 +1,7 @@
 import type { Logger, Post } from "../types";
 
 /**
- * Matcher contract (PLAN.md §6, ARCHITECTURE.md §2). Cheap predicates run first and the
+ * Matcher contract (docs/ROADMAP.md §6, docs/ARCHITECTURE.md §2). Cheap predicates run first and the
  * LLM judge last; composition across `any`/`all`/`not` is the engine's job in Phase 1.
  */
 

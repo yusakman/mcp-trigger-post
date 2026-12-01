@@ -1,5 +1,5 @@
 /**
- * Engine interfaces (PLAN.md §5, ARCHITECTURE.md §2). Phase 0 defines the seams; the
+ * Engine interfaces (docs/ROADMAP.md §5, docs/ARCHITECTURE.md §2). Phase 0 defines the seams; the
  * concrete scheduler + runner land in Phase 1.
  */
 

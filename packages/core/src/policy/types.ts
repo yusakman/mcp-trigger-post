@@ -1,5 +1,5 @@
 /**
- * Policy contract (PLAN.md §9, ARCHITECTURE.md §8). Approval, rate limits and cooldowns
+ * Policy contract (docs/ROADMAP.md §10, docs/ARCHITECTURE.md §8). Approval, rate limits and cooldowns
  * are enforced here — in code, below the LLM — so the model can never bypass them.
  */
 
