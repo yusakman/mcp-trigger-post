@@ -319,13 +319,19 @@ already-decided architecture:
 
 | Phase | Goal | Deliverable |
 |---|---|---|
-| **0** | Skeleton | pnpm monorepo, `core` types, provider interface, Zod config loader, SQLite store |
-| **1** | Vertical slice | RSS source → keyword match → LLM reply → approval queue → CLI |
+| **0** | Skeleton | pnpm monorepo, `core` types, provider interface, Zod config loader, SQLite store — **done** |
+| **1** | Vertical slice | RSS source → keyword match → LLM reply → approval queue → CLI — **shipped** |
 | **2** | MCP | stdio MCP server exposing the tool/resource surface |
 | **3** | Free APIs | Reddit + Bluesky full scan+post; Buffer target for fan-out |
 | **4** | LLM depth | Adapters (OpenAI/Anthropic/Google/local) + LLM-judge matcher |
 | **5** | Harder nets | X/Twitter, LinkedIn, Firecrawl/Apify generic scan |
 | **6** | Polish | Local web dashboard, retries/backoff, metrics, docs site |
+
+> **Status.** The Phase 1 slice is runnable today: `createEngine` walks
+> scan → dedupe → match → policy → draft → queue/post, `createScheduler` drives `every`/cron,
+> and the CLI (`@mcp-trigger-post/cli`) exposes `start` / `run` / `queue` / `approve` /
+> `reject` / `status`. The `rss` source plus a stub-LLM path make it testable with no keys.
+> `anthropic` / `google` LLM adapters and the full LLM-judge depth remain Phase 4.
 
 **Definition of done for MVP (Phase 0–3):** a user clones the repo, sets 2 API keys,
 edits `triggers.yaml`, runs `npx mcp-trigger-post start`, and Claude (over MCP) can

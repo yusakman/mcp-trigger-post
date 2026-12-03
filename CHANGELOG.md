@@ -6,6 +6,20 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Phase 1 vertical slice: a runnable `scan → dedupe → match → policy → draft → queue/post`
+  engine in `@mcp-trigger-post/core` (`createEngine`, `createScheduler`).
+- Match engine: `keywords` / `regex` / `language` / `author` / `notAuthor` / `minScore`
+  conditions composed via `any` / `all` / `not`, plus an LLM-judge condition and reply drafting.
+- Policy engine: `approval` / `auto` / `block` with hourly/daily rate limits, per-author
+  cooldowns and `blockIf` topic/word screening — all enforced in code.
+- LLM layer: `TemplateLlmAdapter` (offline fallback), `OpenAiCompatibleLlmAdapter`
+  (OpenAI / OpenAI-compatible / local servers) and `createLlmAdapter`.
+- RSS/Atom source provider (`@mcp-trigger-post/rss`) with a dependency-free feed reader.
+- CLI (`@mcp-trigger-post/cli`): `start`, `run`, `queue`, `approve`, `reject`, `status`.
+- `Store.findAction` for looking up an action by its `(trigger, provider, source)` key.
+
 ## [0.0.0] - 2026-12-01
 
 ### Added

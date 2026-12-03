@@ -14,6 +14,8 @@ export interface PolicyInput {
   triggerId: string;
   provider: string;
   authorId: string;
+  /** The matched post text, used for `blockIf` topic/word screening. */
+  text?: string;
   now?: Date;
 }
 

@@ -148,9 +148,10 @@ mcp-trigger-post/
 │  ├─ integrations/             # one package per network (community-friendly)
 │  │  ├─ provider-kit/          # @mcp-trigger-post/provider-kit (shared toolkit)
 │  │  ├─ providers/             # @mcp-trigger-post/providers (registers the built-ins)
+│  │  ├─ rss/                   # shipped — RSS/Atom feed scanning (no auth)
 │  │  ├─ apify/                 # shipped — generic scan via Actors/tasks
 │  │  ├─ bundlesocial/          # shipped — multi-network post fan-out (buffer-like)
-│  │  └─ rss/ reddit/ bluesky/ twitter/ linkedin/ firecrawl/   (planned)
+│  │  └─ reddit/ bluesky/ twitter/ linkedin/ firecrawl/   (planned)
 │  └─ web/                      # (phase 6) local approval dashboard
 ├─ examples/
 │  ├─ reddit-brand-monitor/

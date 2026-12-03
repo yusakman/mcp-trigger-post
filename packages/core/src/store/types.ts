@@ -66,6 +66,8 @@ export interface Store {
   // --- actions (idempotent per trigger+provider+sourceId) --------------------
   createAction(action: NewAction): string;
   getAction(id: string): ActionRecord | undefined;
+  /** Look up the unique action for a (trigger, provider, source) triple. */
+  findAction(triggerId: string, provider: string, sourceId: string): ActionRecord | undefined;
   listPending(limit?: number): ActionRecord[];
   updateAction(id: string, update: ActionUpdate): void;
 

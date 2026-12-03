@@ -34,8 +34,9 @@ so please run them before opening a PR.
 ## Adding a provider (the highest-leverage contribution)
 
 Providers are the plugin seam — adding a network must never require changing the core.
-The fastest path is to copy `packages/integrations/apify` (a source) or
-`packages/integrations/bundlesocial` (a target) and swap the API calls.
+The fastest path is to copy `packages/integrations/rss` (a source with no auth),
+`packages/integrations/apify` (a source) or `packages/integrations/bundlesocial` (a
+target) and swap the API calls.
 
 1. Scaffold `packages/integrations/<network>` with the same `package.json`, `tsconfig.json`
    and `tsup` build as its neighbours.

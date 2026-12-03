@@ -218,6 +218,15 @@ export class SqliteStore implements Store {
     return row === undefined ? undefined : mapActionRow(row);
   }
 
+  findAction(triggerId: string, provider: string, sourceId: string): ActionRecord | undefined {
+    const row = this.db
+      .prepare(
+        "SELECT * FROM actions WHERE trigger_id = ? AND provider = ? AND source_id = ?",
+      )
+      .get(triggerId, provider, sourceId) as ActionRow | undefined;
+    return row === undefined ? undefined : mapActionRow(row);
+  }
+
   listPending(limit = 100): ActionRecord[] {
     const rows = this.db
       .prepare("SELECT * FROM actions WHERE status = 'pending' ORDER BY created_at ASC LIMIT ?")

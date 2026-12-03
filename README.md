@@ -9,10 +9,10 @@ source and a target account, and let the LLM host (Claude / GPT / Gemini) drive 
 whole thing over MCP.
 
 > [!IMPORTANT]
-> **Pre-alpha.** Phase 0 (the foundation) is complete and the repo builds, lints and
-> tests clean — but the engine is **not yet runnable end-to-end**. The first provider
-> integrations (`apify` source, `bundlesocial` target) have landed, but the runner and the
-> MCP server are still placeholders. See the [roadmap](docs/ROADMAP.md) for what lands next.
+> **Pre-alpha.** The Phase 1 vertical slice is runnable end-to-end from the CLI:
+> an RSS source → keyword match → LLM/template reply → approval queue (or auto-post) →
+> delivery. The provider seam (`apify` source, `bundlesocial` target) has landed, but the
+> **MCP server is still a placeholder** (Phase 2). See the [roadmap](docs/ROADMAP.md).
 
 ## Documentation
 
@@ -46,14 +46,50 @@ under rate limits and per-author cooldowns enforced in code, never in the prompt
 packages/
   core/   @mcp-trigger-post/core   trigger engine: config, providers, match, policy, store
   mcp/    @mcp-trigger-post/mcp    MCP server (stdio)                 — placeholder, Phase 2
-  cli/    @mcp-trigger-post/cli    CLI runner (start/run/queue/approve) — placeholder, Phase 1
+  cli/    @mcp-trigger-post/cli    CLI runner (start/run/queue/approve/reject/status)
   integrations/
     provider-kit/   @mcp-trigger-post/provider-kit   shared toolkit (http, errors, defineProvider)
     providers/      @mcp-trigger-post/providers      registers the official providers as built-ins
+    rss/            @mcp-trigger-post/rss            source: poll RSS/Atom feeds
     apify/          @mcp-trigger-post/apify          source: run Actors, map items → Posts
     bundlesocial/   @mcp-trigger-post/bundlesocial   target: fan a post out to many networks
 docs/     design docs (roadmap + architecture)
 ```
+
+## Quickstart
+
+Requires **Node ≥ 20** and **pnpm**. The quickest end-to-end run needs no API keys:
+
+```bash
+pnpm install && pnpm build
+
+cat > triggers.yaml <<'YAML'
+version: 1
+defaults:
+  storage: { driver: sqlite, path: ./.mcp-trigger-post/state.db }
+sources:
+  hn: { provider: rss, options: { feeds: ["https://news.ycombinator.com/rss"] } }
+targets:
+  social: { provider: bundlesocial, auth: { token: "${BUNDLESOCIAL_TOKEN}" } }
+triggers:
+  - name: mentions
+    sources: [hn]
+    every: 5m
+    match: { any: [{ keywords: ["your-brand"] }] }
+    action:
+      target: social
+      mode: reply
+      llm: { template: "Thanks for the mention!" }
+YAML
+
+node packages/cli/dist/index.js run mentions --dry-run   # preview matches, no writes
+node packages/cli/dist/index.js start                    # watch and queue (approval by default)
+node packages/cli/dist/index.js queue                    # list pending actions
+```
+
+Without an LLM configured, the reply text comes from `action.llm.template`; configure
+`defaults.llm` (OpenAI / OpenAI-compatible / local) to have a model write the reply.
+
 
 ## Development
 
