@@ -234,6 +234,20 @@ export class SqliteStore implements Store {
     return rows.map(mapActionRow);
   }
 
+  listActions(options: { limit?: number; status?: ActionStatus } = {}): ActionRecord[] {
+    const limit = options.limit ?? 100;
+    if (options.status !== undefined) {
+      const rows = this.db
+        .prepare("SELECT * FROM actions WHERE status = ? ORDER BY created_at DESC LIMIT ?")
+        .all(options.status, limit) as ActionRow[];
+      return rows.map(mapActionRow);
+    }
+    const rows = this.db
+      .prepare("SELECT * FROM actions ORDER BY created_at DESC LIMIT ?")
+      .all(limit) as ActionRow[];
+    return rows.map(mapActionRow);
+  }
+
   updateAction(id: string, update: ActionUpdate): void {
     const assignments: string[] = [];
     const params: Record<string, unknown> = { id };

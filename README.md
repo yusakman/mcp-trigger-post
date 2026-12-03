@@ -9,10 +9,10 @@ source and a target account, and let the LLM host (Claude / GPT / Gemini) drive 
 whole thing over MCP.
 
 > [!IMPORTANT]
-> **Pre-alpha.** The Phase 1 vertical slice is runnable end-to-end from the CLI:
-> an RSS source → keyword match → LLM/template reply → approval queue (or auto-post) →
-> delivery. The provider seam (`apify` source, `bundlesocial` target) has landed, but the
-> **MCP server is still a placeholder** (Phase 2). See the [roadmap](docs/ROADMAP.md).
+> **Pre-alpha.** Phases 1 and 2 are runnable: the CLI vertical slice (an RSS source →
+> keyword match → LLM/template reply → approval queue or auto-post → delivery) and the
+> **stdio MCP server** that exposes the same engine to an LLM host. The provider seam
+> (`apify` source, `bundlesocial` target) has landed too. See the [roadmap](docs/ROADMAP.md).
 
 ## Documentation
 
@@ -45,7 +45,7 @@ under rate limits and per-author cooldowns enforced in code, never in the prompt
 ```
 packages/
   core/   @mcp-trigger-post/core   trigger engine: config, providers, match, policy, store
-  mcp/    @mcp-trigger-post/mcp    MCP server (stdio)                 — placeholder, Phase 2
+  mcp/    @mcp-trigger-post/mcp    MCP server (stdio): tools + resources
   cli/    @mcp-trigger-post/cli    CLI runner (start/run/queue/approve/reject/status)
   integrations/
     provider-kit/   @mcp-trigger-post/provider-kit   shared toolkit (http, errors, defineProvider)
@@ -89,6 +89,36 @@ node packages/cli/dist/index.js queue                    # list pending actions
 
 Without an LLM configured, the reply text comes from `action.llm.template`; configure
 `defaults.llm` (OpenAI / OpenAI-compatible / local) to have a model write the reply.
+
+
+## Use it from an LLM host (MCP)
+
+The same engine ships as a stdio MCP server (`@mcp-trigger-post/mcp`, bin
+`mcp-trigger-post-mcp`). Point a host (Claude Desktop, Cursor, VS Code, ...) at it:
+
+```json
+{
+  "mcpServers": {
+    "mcp-trigger-post": {
+      "command": "node",
+      "args": ["packages/mcp/dist/index.js", "--config", "triggers.yaml"],
+      "env": { "OPENAI_API_KEY": "${OPENAI_API_KEY}" }
+    }
+  }
+}
+```
+
+The model then drives the engine over MCP:
+
+- **tools** — `list_triggers`, `get_trigger`, `upsert_trigger`, `delete_trigger`,
+  `run_trigger_now`, `test_source`, `list_pending`, `draft_reply`, `approve_reply`,
+  `edit_and_approve`, `reject_reply`, `list_providers`, `get_status`
+- **resources** — `trigger://config`, `queue://pending`, `log://actions`
+
+So a host can describe a trigger in natural language, write it to `triggers.yaml`, dry-run
+it, and approve the replies it produces. Trigger configs are written surgically (comments
+preserved), secrets are redacted from `trigger://config`, and all server logs go to
+**stderr** so stdout stays a clean JSON-RPC channel.
 
 
 ## Development

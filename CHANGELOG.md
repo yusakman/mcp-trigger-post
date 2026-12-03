@@ -8,6 +8,19 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Phase 2 MCP server (`@mcp-trigger-post/mcp`): a real stdio server built on
+  `@modelcontextprotocol/sdk` exposing the full tool/resource surface — trigger CRUD,
+  `run_trigger_now` / `test_source`, the approval tools, `list_providers` and `get_status`,
+  plus `trigger://config` / `queue://pending` / `log://actions` resources. It runs the
+  scheduler, logs to stderr, redacts secrets and rebuilds the schedule on config changes.
+- Engine management API on `@mcp-trigger-post/core`: `getTrigger` / `upsertTrigger` /
+  `deleteTrigger` (persisted to `triggers.yaml`), `testSource`, `draftReply`, `editAction`,
+  `listActions`, `getAction` and `getStatus` (per-trigger rate budget + last-run info).
+- Comment-preserving config writer (`upsertTriggerInFile` / `deleteTriggerInFile`) built on
+  the `yaml` document model; only the matching trigger entry is touched.
+- Actions now store a `raw`-free snapshot of the source post, so `draft_reply` can
+  regenerate a reply without the original object.
+- `Store.listActions` for listing actions (newest first, optionally by status).
 - Phase 1 vertical slice: a runnable `scan → dedupe → match → policy → draft → queue/post`
   engine in `@mcp-trigger-post/core` (`createEngine`, `createScheduler`).
 - Match engine: `keywords` / `regex` / `language` / `author` / `notAuthor` / `minScore`

@@ -48,6 +48,7 @@ export async function loadCli(configPath: string, options: LoadCliOptions = {}):
     registry,
     store,
     logger,
+    configPath,
     ...(options.env !== undefined ? { env: options.env } : {}),
   });
 

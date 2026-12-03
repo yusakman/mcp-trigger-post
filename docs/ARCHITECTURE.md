@@ -256,7 +256,7 @@ RESOURCES
   log://actions        (read, paginated)
 ```
 
-Transport: **stdio** (bundled as `mcp-trigger-post mcp`). The MCP server is a thin
+Transport: **stdio** (shipped as the `mcp-trigger-post-mcp` bin). The MCP server is a thin
 adapter over `core` — all business logic lives in core so the CLI and library share it.
 
 ---

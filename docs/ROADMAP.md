@@ -321,7 +321,7 @@ already-decided architecture:
 |---|---|---|
 | **0** | Skeleton | pnpm monorepo, `core` types, provider interface, Zod config loader, SQLite store — **done** |
 | **1** | Vertical slice | RSS source → keyword match → LLM reply → approval queue → CLI — **shipped** |
-| **2** | MCP | stdio MCP server exposing the tool/resource surface |
+| **2** | MCP | stdio MCP server exposing the tool/resource surface — **shipped** |
 | **3** | Free APIs | Reddit + Bluesky full scan+post; Buffer target for fan-out |
 | **4** | LLM depth | Adapters (OpenAI/Anthropic/Google/local) + LLM-judge matcher |
 | **5** | Harder nets | X/Twitter, LinkedIn, Firecrawl/Apify generic scan |
@@ -331,7 +331,14 @@ already-decided architecture:
 > scan → dedupe → match → policy → draft → queue/post, `createScheduler` drives `every`/cron,
 > and the CLI (`@mcp-trigger-post/cli`) exposes `start` / `run` / `queue` / `approve` /
 > `reject` / `status`. The `rss` source plus a stub-LLM path make it testable with no keys.
-> `anthropic` / `google` LLM adapters and the full LLM-judge depth remain Phase 4.
+>
+> Phase 2 has shipped: `@mcp-trigger-post/mcp` is a real stdio server (`@modelcontextprotocol/sdk`)
+> exposing the full §8 surface — trigger CRUD (persisted surgically back to `triggers.yaml`,
+> comments preserved), `run_trigger_now` / `test_source`, the approval tools, `list_providers`
+> and `get_status`, plus the `trigger://config` / `queue://pending` / `log://actions` resources.
+> It runs the scheduler so triggers fire while a host is connected, logs to stderr, and
+> redacts secrets from every response. `anthropic` / `google` LLM adapters and the full
+> LLM-judge depth remain Phase 4.
 
 **Definition of done for MVP (Phase 0–3):** a user clones the repo, sets 2 API keys,
 edits `triggers.yaml`, runs `npx mcp-trigger-post start`, and Claude (over MCP) can

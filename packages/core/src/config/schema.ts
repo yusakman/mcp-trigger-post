@@ -94,22 +94,30 @@ export const ActionSchema = z.object({
   policy: PolicySchema.optional(),
 });
 
-export const TriggerSchema = z
-  .object({
-    name: z.string().min(1),
-    enabled: z.boolean().default(true),
-    sources: z.array(z.string().min(1)).min(1),
-    /** Cron expression (five fields), e.g. run every five minutes. */
-    schedule: z.string().optional(),
-    /** Duration string, e.g. "5m". Mutually acceptable alternative to `schedule`. */
-    every: z.string().optional(),
-    match: MatchSchema.default({}),
-    action: ActionSchema,
-  })
-  .refine((trigger) => trigger.schedule !== undefined || trigger.every !== undefined, {
+/**
+ * The base trigger object (no cross-field rules). Exported separately so the MCP server can
+ * describe a trigger as a plain JSON Schema for its tool input, then apply the full
+ * {@link TriggerSchema} (with the `schedule`/`every` refinement) inside the handler.
+ */
+export const TriggerBaseSchema = z.object({
+  name: z.string().min(1),
+  enabled: z.boolean().default(true),
+  sources: z.array(z.string().min(1)).min(1),
+  /** Cron expression (five fields), e.g. run every five minutes. */
+  schedule: z.string().optional(),
+  /** Duration string, e.g. "5m". Mutually acceptable alternative to `schedule`. */
+  every: z.string().optional(),
+  match: MatchSchema.default({}),
+  action: ActionSchema,
+});
+
+export const TriggerSchema = TriggerBaseSchema.refine(
+  (trigger) => trigger.schedule !== undefined || trigger.every !== undefined,
+  {
     message: "trigger requires either `schedule` (cron) or `every` (duration)",
     path: ["schedule"],
-  });
+  },
+);
 
 export const ConfigSchema = z.object({
   version: z.literal(1),
@@ -123,6 +131,7 @@ export const ConfigSchema = z.object({
 
 export type Config = z.infer<typeof ConfigSchema>;
 export type TriggerConfig = z.infer<typeof TriggerSchema>;
+export type TriggerBaseConfig = z.infer<typeof TriggerBaseSchema>;
 export type ActionConfig = z.infer<typeof ActionSchema>;
 export type MatchConfig = z.infer<typeof MatchSchema>;
 export type MatchConditionConfig = z.infer<typeof MatchConditionSchema>;

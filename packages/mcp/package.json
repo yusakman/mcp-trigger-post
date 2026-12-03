@@ -13,9 +13,11 @@
     }
   },
   "bin": {
-    "mcp-trigger-post": "./dist/index.js"
+    "mcp-trigger-post-mcp": "./dist/index.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": ">=20"
   },
@@ -26,5 +28,11 @@
   "devDependencies": {
     "tsup": "^8.3.0",
     "typescript": "^5.6.3"
+  },
+  "dependencies": {
+    "@mcp-trigger-post/core": "workspace:*",
+    "@mcp-trigger-post/providers": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
   }
 }

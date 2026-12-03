@@ -1,24 +1,34 @@
-import type { Config, EndpointConfig } from "../config/schema";
+import { TriggerSchema, type Config, type EndpointConfig, type TriggerConfig } from "../config/schema";
+import { deleteTriggerInFile, upsertTriggerInFile } from "../config/writer";
 import { createLlmAdapter } from "../llm/factory";
 import type { LlmAdapter } from "../llm/types";
 import { createMatcher } from "../match";
 import { createLlmJudge } from "../match/llm-judge";
 import { createPolicyEngine } from "../policy/engine";
 import type { ProviderRegistry } from "../providers/registry";
-import type { ActionRecord, Store } from "../store/types";
+import type { ActionRecord, ActionStatus, Store } from "../store/types";
 import type {
   InReplyToRef,
   Logger,
+  Post,
   ProviderConfig,
   ProviderModule,
   PublishResult,
   RuntimeContext,
+  ScanQuery,
   ScanResult,
   SourceProvider,
   TargetProvider,
 } from "../types";
-import { draftReply } from "./reply";
-import type { Engine, RunSummary } from "./types";
+import { draftReply as generateReply } from "./reply";
+import type {
+  Engine,
+  EngineStatus,
+  RateBudget,
+  RunStatus,
+  RunSummary,
+  TriggerStatus,
+} from "./types";
 
 /**
  * The engine (docs/ROADMAP.md §5). `runTrigger` walks the pipeline
@@ -31,6 +41,10 @@ export interface EngineOptions {
   registry: ProviderRegistry;
   store: Store;
   logger: Logger;
+  /** Path to the config file, required to persist `upsertTrigger` / `deleteTrigger`. */
+  configPath?: string;
+  /** Invoked after a trigger is added/updated/removed, so an owner can reload state. */
+  onConfigChange?: () => void;
   /** Overrides `createLlmAdapter(config.defaults.llm)` (tests / dry-runs). */
   llm?: LlmAdapter;
   env?: Record<string, string | undefined>;
@@ -38,18 +52,28 @@ export interface EngineOptions {
   fetch?: typeof fetch;
 }
 
+/** A serialisable post snapshot, so a later `draft_reply` can regenerate without the original. */
+type StoredPost = Omit<Post, "raw">;
+
 /** Stored on the action row so a later `approve` can post without the original post object. */
 interface ActionContext {
   authorId: string;
   inReplyTo?: InReplyToRef;
+  post?: StoredPost;
 }
 
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
 export function createEngine(options: EngineOptions): Engine {
-  const { config, registry, store, logger } = options;
+  const { registry, store, logger } = options;
+  let config = options.config;
+  const configPath = options.configPath;
   const now = options.now ?? (() => new Date());
   const env = options.env ?? {};
   const llm = options.llm ?? createLlmAdapter(config.defaults.llm, fetchDeps(options));
   const llmJudge = createLlmJudge(llm);
+  const runs = new Map<string, RunStatus>();
 
   const ctx: RuntimeContext = {
     env,
@@ -67,6 +91,13 @@ export function createEngine(options: EngineOptions): Engine {
       options: module.optionsSchema.parse(endpoint.options),
     };
     return module.create(providerConfig, ctx) as T;
+  }
+
+  function requireConfigPath(): string {
+    if (configPath === undefined) {
+      throw new Error("This engine was created without a config path; cannot persist triggers");
+    }
+    return configPath;
   }
 
   async function publishRecord(record: ActionRecord, dryRun: boolean): Promise<PublishResult> {
@@ -89,6 +120,7 @@ export function createEngine(options: EngineOptions): Engine {
     const trigger = config.triggers.find((candidate) => candidate.name === name);
     if (trigger === undefined) throw new Error(`Unknown trigger "${name}"`);
 
+    const startedAt = now().toISOString();
     const summary: RunSummary = {
       trigger: name,
       scanned: 0,
@@ -141,6 +173,11 @@ export function createEngine(options: EngineOptions): Engine {
           text: post.text,
         });
 
+        const inReplyTo: InReplyToRef | undefined =
+          trigger.action.replyTo === "original"
+            ? { provider: post.provider, sourceId: post.sourceId, url: post.url }
+            : undefined;
+
         if (verdict.decision === "block") {
           if (!dryRun) {
             store.createAction({
@@ -151,7 +188,7 @@ export function createEngine(options: EngineOptions): Engine {
               mode: trigger.action.mode,
               status: "blocked",
               replyText: null,
-              context: { authorId: post.author.id },
+              context: buildContext(post, inReplyTo),
             });
           }
           logger.debug(`blocked ${post.sourceId}: ${verdict.reason ?? "policy"}`);
@@ -159,11 +196,7 @@ export function createEngine(options: EngineOptions): Engine {
         }
 
         const auto = verdict.decision === "auto";
-        const replyText = await draftReply({ action: trigger.action, post, llm });
-        const inReplyTo: InReplyToRef | undefined =
-          trigger.action.replyTo === "original"
-            ? { provider: post.provider, sourceId: post.sourceId, url: post.url }
-            : undefined;
+        const replyText = await generateReply({ action: trigger.action, post, llm });
 
         if (dryRun) {
           summary.actions += 1;
@@ -173,10 +206,6 @@ export function createEngine(options: EngineOptions): Engine {
           continue;
         }
 
-        const context: ActionContext = {
-          authorId: post.author.id,
-          ...(inReplyTo !== undefined ? { inReplyTo } : {}),
-        };
         const actionId = store.createAction({
           triggerId: name,
           provider: post.provider,
@@ -185,7 +214,7 @@ export function createEngine(options: EngineOptions): Engine {
           mode: trigger.action.mode,
           status: "pending",
           replyText,
-          context,
+          context: buildContext(post, inReplyTo),
           createdAt: now().toISOString(),
         });
 
@@ -209,6 +238,12 @@ export function createEngine(options: EngineOptions): Engine {
       }
     }
 
+    runs.set(name, {
+      trigger: name,
+      startedAt,
+      finishedAt: now().toISOString(),
+      summary,
+    });
     return summary;
   }
 
@@ -229,8 +264,76 @@ export function createEngine(options: EngineOptions): Engine {
     return store.getAction(actionId) ?? record;
   }
 
+  function requireAction(actionId: string): ActionRecord {
+    const record = store.getAction(actionId);
+    if (record === undefined) throw new Error(`Unknown action "${actionId}"`);
+    return record;
+  }
+
+  function rateBudgetFor(trigger: TriggerConfig): RateBudget {
+    const policy = trigger.action.policy ?? config.defaults.policy;
+    const at = now().getTime();
+    return {
+      ...(policy.rateLimit?.maxPerHour !== undefined
+        ? { maxPerHour: policy.rateLimit.maxPerHour }
+        : {}),
+      ...(policy.rateLimit?.maxPerDay !== undefined
+        ? { maxPerDay: policy.rateLimit.maxPerDay }
+        : {}),
+      usedLastHour: store.countRateEvents(trigger.name, new Date(at - HOUR_MS).toISOString()),
+      usedLastDay: store.countRateEvents(trigger.name, new Date(at - DAY_MS).toISOString()),
+    };
+  }
+
   return {
     runTrigger,
+
+    getConfig() {
+      return config;
+    },
+
+    getTrigger(name: string) {
+      return config.triggers.find((trigger) => trigger.name === name);
+    },
+
+    upsertTrigger(trigger: TriggerConfig) {
+      const path = requireConfigPath();
+      const parsed = TriggerSchema.parse(trigger);
+
+      for (const source of parsed.sources) {
+        if (config.sources[source] === undefined) {
+          throw new Error(`Trigger "${parsed.name}" references unknown source "${source}"`);
+        }
+      }
+      if (config.targets[parsed.action.target] === undefined) {
+        throw new Error(`Trigger "${parsed.name}" references unknown target "${parsed.action.target}"`);
+      }
+
+      upsertTriggerInFile(path, parsed);
+      const index = config.triggers.findIndex((candidate) => candidate.name === parsed.name);
+      if (index >= 0) config.triggers[index] = parsed;
+      else config.triggers.push(parsed);
+      options.onConfigChange?.();
+      return parsed;
+    },
+
+    deleteTrigger(name: string) {
+      const path = requireConfigPath();
+      const deleted = deleteTriggerInFile(path, name);
+      if (deleted) {
+        config = { ...config, triggers: config.triggers.filter((trigger) => trigger.name !== name) };
+        options.onConfigChange?.();
+      }
+      return deleted;
+    },
+
+    async testSource(sourceName: string, query?: ScanQuery) {
+      const endpoint = config.sources[sourceName];
+      if (endpoint === undefined) throw new Error(`Unknown source "${sourceName}"`);
+      if (!endpoint.enabled) throw new Error(`Source "${sourceName}" is disabled`);
+      const source = instantiate<SourceProvider>(sourceName, endpoint);
+      return source.scan({ query: query ?? {} });
+    },
 
     listProviders() {
       return registry.list();
@@ -241,10 +344,39 @@ export function createEngine(options: EngineOptions): Engine {
     listPending(limit?: number) {
       return store.listPending(limit);
     },
+    listActions(listOptions?: { limit?: number; status?: ActionStatus }) {
+      return store.listActions(listOptions);
+    },
+    getAction(actionId: string) {
+      return store.getAction(actionId);
+    },
+
+    async draftReply(actionId: string, draftOptions?: { regenerate?: boolean }) {
+      const record = requireAction(actionId);
+      if (draftOptions?.regenerate !== true) return record.replyText ?? "";
+
+      const trigger = config.triggers.find((candidate) => candidate.name === record.triggerId);
+      if (trigger === undefined) throw new Error(`Unknown trigger "${record.triggerId}"`);
+      const context = (record.context ?? null) as ActionContext | null;
+      if (context?.post === undefined) {
+        throw new Error(`Action "${actionId}" has no stored post context to regenerate from`);
+      }
+      return generateReply({ action: trigger.action, post: toPost(context.post), llm });
+    },
+
+    editAction(actionId: string, replyText: string) {
+      const record = requireAction(actionId);
+      if (record.status !== "pending") {
+        throw new Error(`Action "${actionId}" is ${record.status}; only pending actions can be edited`);
+      }
+      store.updateAction(actionId, { replyText });
+      const updated = store.getAction(actionId);
+      if (updated === undefined) throw new Error(`Action "${actionId}" disappeared`);
+      return updated;
+    },
 
     async approve(actionId: string) {
-      const record = store.getAction(actionId);
-      if (record === undefined) throw new Error(`Unknown action "${actionId}"`);
+      const record = requireAction(actionId);
       if (record.status !== "pending") {
         throw new Error(`Action "${actionId}" is ${record.status}; only pending actions can be approved`);
       }
@@ -252,8 +384,7 @@ export function createEngine(options: EngineOptions): Engine {
     },
 
     reject(actionId: string, reason?: string) {
-      const record = store.getAction(actionId);
-      if (record === undefined) throw new Error(`Unknown action "${actionId}"`);
+      requireAction(actionId);
       store.updateAction(actionId, {
         status: "rejected",
         decidedAt: now().toISOString(),
@@ -264,10 +395,54 @@ export function createEngine(options: EngineOptions): Engine {
       return updated;
     },
 
+    getStatus(): EngineStatus {
+      const triggers: TriggerStatus[] = config.triggers.map((trigger) => {
+        const lastRun = runs.get(trigger.name);
+        return {
+          name: trigger.name,
+          enabled: trigger.enabled,
+          sources: [...trigger.sources],
+          target: trigger.action.target,
+          mode: trigger.action.mode,
+          ...(trigger.schedule !== undefined ? { schedule: trigger.schedule } : {}),
+          ...(trigger.every !== undefined ? { every: trigger.every } : {}),
+          ...(lastRun !== undefined ? { lastRun } : {}),
+        };
+      });
+
+      const rateBudget: Record<string, RateBudget> = {};
+      for (const trigger of config.triggers) rateBudget[trigger.name] = rateBudgetFor(trigger);
+
+      return {
+        triggers,
+        providers: registry.list(),
+        pending: store.listPending().length,
+        rateBudget,
+      };
+    },
+
     close() {
       store.close();
     },
   };
+}
+
+function buildContext(post: Post, inReplyTo: InReplyToRef | undefined): ActionContext {
+  return {
+    authorId: post.author.id,
+    ...(inReplyTo !== undefined ? { inReplyTo } : {}),
+    post: omitRaw(post),
+  };
+}
+
+function omitRaw(post: Post): StoredPost {
+  const copy: Post & { raw?: unknown } = { ...post };
+  delete copy.raw;
+  return copy as StoredPost;
+}
+
+function toPost(stored: StoredPost): Post {
+  return { ...stored, raw: {} };
 }
 
 function fetchDeps(options: EngineOptions): { fetch?: typeof fetch } {

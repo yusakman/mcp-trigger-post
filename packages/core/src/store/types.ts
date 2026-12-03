@@ -69,6 +69,8 @@ export interface Store {
   /** Look up the unique action for a (trigger, provider, source) triple. */
   findAction(triggerId: string, provider: string, sourceId: string): ActionRecord | undefined;
   listPending(limit?: number): ActionRecord[];
+  /** List actions, newest first, optionally filtered by status. */
+  listActions(options?: { limit?: number; status?: ActionStatus }): ActionRecord[];
   updateAction(id: string, update: ActionUpdate): void;
 
   // --- policy bookkeeping ----------------------------------------------------
