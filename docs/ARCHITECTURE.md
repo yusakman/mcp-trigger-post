@@ -146,8 +146,11 @@ mcp-trigger-post/
 │  ├─ mcp/                      # @mcp-trigger-post/mcp  (stdio server)
 │  ├─ cli/                      # @mcp-trigger-post/cli  (start, run, queue, approve)
 │  ├─ integrations/             # one package per network (community-friendly)
-│  │  ├─ rss/  reddit/  bluesky/  twitter/  linkedin/  firecrawl/  apify/  buffer/
-│  │  └─ (each: provider module + zod options schema + README)
+│  │  ├─ provider-kit/          # @mcp-trigger-post/provider-kit (shared toolkit)
+│  │  ├─ providers/             # @mcp-trigger-post/providers (registers the built-ins)
+│  │  ├─ apify/                 # shipped — generic scan via Actors/tasks
+│  │  ├─ bundlesocial/          # shipped — multi-network post fan-out (buffer-like)
+│  │  └─ rss/ reddit/ bluesky/ twitter/ linkedin/ firecrawl/   (planned)
 │  └─ web/                      # (phase 6) local approval dashboard
 ├─ examples/
 │  ├─ reddit-brand-monitor/
@@ -260,15 +263,40 @@ adapter over `core` — all business logic lives in core so the CLI and library 
 ## 7. Extension flow (how a third party adds Mastodon)
 
 ```
-1. pnpm create provider  (scaffolds packages/integrations/mastodon)
-2. implement ProviderModule (id, capabilities, optionsSchema, create)
-3. implement scan() and/or publish() against Mastodon API
+1. copy packages/integrations/apify (source) or .../bundlesocial (target)
+2. implement the module with defineProvider() from @mcp-trigger-post/provider-kit
+   (id, kind, capabilities, optionsSchema, create)
+3. implement scan() and/or publish() using createHttpClient() against the Mastodon API
 4. publish to npm as  mcp-trigger-post-mastodon
 5. user:  providers: [mcp-trigger-post-mastodon]   in YAML
 6. done — core, mcp, cli untouched.
 ```
 
 Provider loader resolves modules from: built-ins → local `providers:` list → npm names.
+
+### 7.1 The provider-kit (why a provider stays small)
+
+`@mcp-trigger-post/provider-kit` is the shared seam every integration (first- or third-party)
+is built on, so adding a network never re-invents plumbing:
+
+| Export | Purpose |
+|---|---|
+| `defineProvider(module)` | Type-checks a module against the core `ProviderModule` contract. |
+| `createHttpClient(options)` | `fetch` wrapper with exponential backoff, `Retry-After`, timeouts and JSON parsing. |
+| `requiredAuth(auth, key, provider)` | Reads a required auth field or throws. |
+| `ProviderError` / `RateLimitError` | Typed failures the engine can classify (retry vs. give up). |
+
+`RuntimeContext.fetch` is an optional injectable fetch, so providers are unit-tested against a
+stub rather than the live network.
+
+### 7.2 Built-ins vs. plugins, without a dependency cycle
+
+The core never imports an integration. Instead `@mcp-trigger-post/providers` depends on core
+*and* on the official integrations, exporting `builtinProviders` / `builtinProviderMap` for
+`createRegistry()` and `loadProviderModules({ builtins })`. Adding an official provider is one
+line there; anything else still resolves by npm name from `providers:` in the config. The
+first two reference integrations shipped this way are `apify` (source) and `bundlesocial`
+(target).
 
 ---
 

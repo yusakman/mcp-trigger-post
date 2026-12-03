@@ -91,6 +91,11 @@ export interface RuntimeContext {
   env: Record<string, string | undefined>;
   logger: Logger;
   now(): Date;
+  /**
+   * Optional fetch implementation. Providers should default to this and fall back to the
+   * global `fetch`; tests inject a stub so providers can be exercised without network I/O.
+   */
+  fetch?: typeof fetch;
 }
 
 export interface SourceProvider {

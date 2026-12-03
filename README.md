@@ -10,9 +10,9 @@ whole thing over MCP.
 
 > [!IMPORTANT]
 > **Pre-alpha.** Phase 0 (the foundation) is complete and the repo builds, lints and
-> tests clean — but the engine is **not yet runnable end-to-end**. There are no
-> source/target integrations yet and the MCP server is a placeholder. See the
-> [roadmap](docs/ROADMAP.md) for what lands next.
+> tests clean — but the engine is **not yet runnable end-to-end**. The first provider
+> integrations (`apify` source, `bundlesocial` target) have landed, but the runner and the
+> MCP server are still placeholders. See the [roadmap](docs/ROADMAP.md) for what lands next.
 
 ## Documentation
 
@@ -47,6 +47,11 @@ packages/
   core/   @mcp-trigger-post/core   trigger engine: config, providers, match, policy, store
   mcp/    @mcp-trigger-post/mcp    MCP server (stdio)                 — placeholder, Phase 2
   cli/    @mcp-trigger-post/cli    CLI runner (start/run/queue/approve) — placeholder, Phase 1
+  integrations/
+    provider-kit/   @mcp-trigger-post/provider-kit   shared toolkit (http, errors, defineProvider)
+    providers/      @mcp-trigger-post/providers      registers the official providers as built-ins
+    apify/          @mcp-trigger-post/apify          source: run Actors, map items → Posts
+    bundlesocial/   @mcp-trigger-post/bundlesocial   target: fan a post out to many networks
 docs/     design docs (roadmap + architecture)
 ```
 

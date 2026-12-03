@@ -216,6 +216,79 @@ importers:
         specifier: ^5.6.3
         version: 5.9.3
 
+  packages/integrations/apify:
+    dependencies:
+      '@mcp-trigger-post/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@mcp-trigger-post/provider-kit':
+        specifier: workspace:*
+        version: link:../provider-kit
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
+    devDependencies:
+      tsup:
+        specifier: ^8.3.0
+        version: 8.5.1(postcss@8.5.34)(supports-color@7.2.0)(typescript@5.9.3)(yaml@2.9.1)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/integrations/bundlesocial:
+    dependencies:
+      '@mcp-trigger-post/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@mcp-trigger-post/provider-kit':
+        specifier: workspace:*
+        version: link:../provider-kit
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
+    devDependencies:
+      tsup:
+        specifier: ^8.3.0
+        version: 8.5.1(postcss@8.5.34)(supports-color@7.2.0)(typescript@5.9.3)(yaml@2.9.1)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/integrations/provider-kit:
+    dependencies:
+      '@mcp-trigger-post/core':
+        specifier: workspace:*
+        version: link:../../core
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
+    devDependencies:
+      tsup:
+        specifier: ^8.3.0
+        version: 8.5.1(postcss@8.5.34)(supports-color@7.2.0)(typescript@5.9.3)(yaml@2.9.1)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/integrations/providers:
+    dependencies:
+      '@mcp-trigger-post/apify':
+        specifier: workspace:*
+        version: link:../apify
+      '@mcp-trigger-post/bundlesocial':
+        specifier: workspace:*
+        version: link:../bundlesocial
+      '@mcp-trigger-post/core':
+        specifier: workspace:*
+        version: link:../../core
+    devDependencies:
+      tsup:
+        specifier: ^8.3.0
+        version: 8.5.1(postcss@8.5.34)(supports-color@7.2.0)(typescript@5.9.3)(yaml@2.9.1)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
   packages/mcp:
     devDependencies:
       tsup:

@@ -5,6 +5,14 @@
     "lib": ["ES2023"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "baseUrl": ".",
+    "paths": {
+      "@mcp-trigger-post/core": ["packages/core/src/index.ts"],
+      "@mcp-trigger-post/provider-kit": ["packages/integrations/provider-kit/src/index.ts"],
+      "@mcp-trigger-post/apify": ["packages/integrations/apify/src/index.ts"],
+      "@mcp-trigger-post/bundlesocial": ["packages/integrations/bundlesocial/src/index.ts"],
+      "@mcp-trigger-post/providers": ["packages/integrations/providers/src/index.ts"]
+    },
     "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,

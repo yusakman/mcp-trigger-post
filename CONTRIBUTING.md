@@ -27,18 +27,27 @@ so please run them before opening a PR.
 | `packages/mcp`             | `@mcp-trigger-post/mcp` — MCP server (stdio)                      |
 | `packages/cli`             | `@mcp-trigger-post/cli` — CLI runner                             |
 | `packages/integrations/*`  | one package per network                                          |
+| `packages/integrations/provider-kit` | `@mcp-trigger-post/provider-kit` — the shared toolkit providers are built on |
+| `packages/integrations/providers`    | `@mcp-trigger-post/providers` — registers the official providers as built-ins |
 | `docs/`                    | [roadmap](docs/ROADMAP.md) and [architecture](docs/ARCHITECTURE.md) |
 
 ## Adding a provider (the highest-leverage contribution)
 
 Providers are the plugin seam — adding a network must never require changing the core.
+The fastest path is to copy `packages/integrations/apify` (a source) or
+`packages/integrations/bundlesocial` (a target) and swap the API calls.
 
-1. Implement `ProviderModule` from `@mcp-trigger-post/core`
-   (see [docs/ARCHITECTURE.md §4.1](docs/ARCHITECTURE.md)): `id`, `kind`,
-   `capabilities`, `optionsSchema`, and `create()`.
-2. Implement `scan()` (source) and/or `publish()` (target) against the network's API.
-3. Publish it to npm as `mcp-trigger-post-<network>`.
-4. Users opt in with `providers: [mcp-trigger-post-<network>]` in `triggers.yaml`.
+1. Scaffold `packages/integrations/<network>` with the same `package.json`, `tsconfig.json`
+   and `tsup` build as its neighbours.
+2. Implement the module with `defineProvider()` from `@mcp-trigger-post/provider-kit`
+   (see [docs/ARCHITECTURE.md §4.1](docs/ARCHITECTURE.md)): `id`, `kind`, `capabilities`,
+   `optionsSchema` (Zod), and `create()`.
+3. Implement `scan()` (source) and/or `publish()` (target) using `createHttpClient()` so
+   retries, `Retry-After` handling and timeouts are uniform; throw `ProviderError` for
+   failures. Accept a `deps.fetch` override so the provider is testable without network I/O.
+4. Optionally register it in `@mcp-trigger-post/providers` so it works as a built-in.
+5. Publish it to npm as `mcp-trigger-post-<network>`; users opt in with
+   `providers: [mcp-trigger-post-<network>]` in `triggers.yaml`.
 
 ## Guidelines
 
