@@ -151,7 +151,9 @@ mcp-trigger-post/
 │  │  ├─ rss/                   # shipped — RSS/Atom feed scanning (no auth)
 │  │  ├─ apify/                 # shipped — generic scan via Actors/tasks
 │  │  ├─ bundlesocial/          # shipped — multi-network post fan-out (buffer-like)
-│  │  └─ reddit/ bluesky/ twitter/ linkedin/ firecrawl/   (planned)
+│  │  ├─ bluesky/               # shipped — AT Protocol scan + post/reply/quote
+│  │  ├─ reddit/                # shipped — subreddit scan + post/comment
+│  │  └─ twitter/ linkedin/ firecrawl/   (planned)
 │  └─ web/                      # (phase 6) local approval dashboard
 ├─ examples/
 │  ├─ reddit-brand-monitor/
@@ -296,8 +298,8 @@ The core never imports an integration. Instead `@mcp-trigger-post/providers` dep
 *and* on the official integrations, exporting `builtinProviders` / `builtinProviderMap` for
 `createRegistry()` and `loadProviderModules({ builtins })`. Adding an official provider is one
 line there; anything else still resolves by npm name from `providers:` in the config. The
-first two reference integrations shipped this way are `apify` (source) and `bundlesocial`
-(target).
+reference integrations shipped this way are `rss` / `apify` (sources), `bundlesocial`
+(target), and `bluesky` / `reddit` (`kind: both` — full scan + publish).
 
 ---
 
@@ -334,6 +336,7 @@ first two reference integrations shipped this way are `apify` (source) and `bund
 - **DB:** better-sqlite3 (sync, fast) behind a `Store` interface
 - **Scheduling:** croner (in-process) — revisit in open question #1
 - **MCP:** `@modelcontextprotocol/sdk` (stdio)
-- **LLM:** thin adapter interface; `openai` / `@anthropic-ai/sdk` / `@google/generative-ai` / OpenAI-compatible base URL
+- **LLM:** thin adapter interface; OpenAI, Anthropic (Messages API) and Google (Gemini) over
+  `fetch` — no SDKs — plus any OpenAI-compatible base URL (Ollama / LM Studio / OpenRouter / …)
 - **Testing:** vitest unit + recorded-fixture integration tests per provider
 - **CI:** lint (eslint) · typecheck (tsc) · test · changesets for versioning

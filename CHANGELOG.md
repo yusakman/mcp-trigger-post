@@ -8,6 +8,22 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Phase 4 LLM depth: `AnthropicLlmAdapter` (Anthropic Messages API) and `GoogleLlmAdapter`
+  (Gemini `generateContent`), both dependency-free `fetch` adapters plugged into
+  `createLlmAdapter`. The system prompt is hoisted to Anthropic's `system` param /
+  Gemini's `systemInstruction`, `max_tokens` is defaulted for Anthropic, assistant turns
+  map to Gemini's `model` role, and token usage is normalized across all providers.
+- Phase 3 free-API integrations:
+  - `@mcp-trigger-post/bluesky` — AT Protocol provider (kind `both`): scan via search /
+    author feed / home timeline / mentions, and publish posts, replies and quotes with a free
+    app password. Replies resolve the parent's `cid` and thread root; links in generated text
+    become `app.bsky.richtext.facet#link` facets.
+  - `@mcp-trigger-post/reddit` — Reddit provider (kind `both`): scan subreddit listings or
+    search (app-only token) and post self-posts or comments (user grant). `sourceId` is the
+    submission fullname (`t3_…`), i.e. the `thing_id` the comment API expects.
+  - Both are registered in `@mcp-trigger-post/providers` as built-ins.
+- `@mcp-trigger-post/provider-kit`: `HttpClient` now supports url-encoded `form` request
+  bodies (`application/x-www-form-urlencoded`), needed for OAuth2 token/form endpoints.
 - Phase 2 MCP server (`@mcp-trigger-post/mcp`): a real stdio server built on
   `@modelcontextprotocol/sdk` exposing the full tool/resource surface — trigger CRUD,
   `run_trigger_now` / `test_source`, the approval tools, `list_providers` and `get_status`,

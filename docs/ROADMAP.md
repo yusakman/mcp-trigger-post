@@ -322,8 +322,8 @@ already-decided architecture:
 | **0** | Skeleton | pnpm monorepo, `core` types, provider interface, Zod config loader, SQLite store — **done** |
 | **1** | Vertical slice | RSS source → keyword match → LLM reply → approval queue → CLI — **shipped** |
 | **2** | MCP | stdio MCP server exposing the tool/resource surface — **shipped** |
-| **3** | Free APIs | Reddit + Bluesky full scan+post; Buffer target for fan-out |
-| **4** | LLM depth | Adapters (OpenAI/Anthropic/Google/local) + LLM-judge matcher |
+| **3** | Free APIs | Reddit + Bluesky full scan+post; Buffer target for fan-out — **shipped** |
+| **4** | LLM depth | Adapters (OpenAI/Anthropic/Google/local) + LLM-judge matcher — **shipped** |
 | **5** | Harder nets | X/Twitter, LinkedIn, Firecrawl/Apify generic scan |
 | **6** | Polish | Local web dashboard, retries/backoff, metrics, docs site |
 
@@ -337,8 +337,24 @@ already-decided architecture:
 > comments preserved), `run_trigger_now` / `test_source`, the approval tools, `list_providers`
 > and `get_status`, plus the `trigger://config` / `queue://pending` / `log://actions` resources.
 > It runs the scheduler so triggers fire while a host is connected, logs to stderr, and
-> redacts secrets from every response. `anthropic` / `google` LLM adapters and the full
-> LLM-judge depth remain Phase 4.
+> redacts secrets from every response.
+>
+> Phase 3 has shipped the two free-API networks. `@mcp-trigger-post/bluesky` scans via
+> search / author feed / timeline / mentions and publishes posts, replies and quotes with a
+> free app password (resolving the parent `cid`/thread root on replies and emitting link
+> facets). `@mcp-trigger-post/reddit` scans subreddit listings or search with an app-only
+> token and posts self-posts or comments with a user grant, keying each match by its
+> submission fullname. Both are `kind: both` and registered as built-ins; the fan-out target
+> role is covered by the already-shipped `bundlesocial`.
+>
+> Phase 4 has shipped the full provider-agnostic LLM layer. `createLlmAdapter` now resolves
+> all five providers: `openai`, `openai-compatible`, `local`, `anthropic` (Messages API) and
+> `google` (Gemini `generateContent`). `AnthropicLlmAdapter` and `GoogleLlmAdapter` are
+> dependency-free `fetch` adapters that normalize each vendor's quirks — Anthropic's top-level
+> `system` field and mandatory `max_tokens`, Gemini's `model` role and `systemInstruction` /
+> `parts` envelope — behind the same `complete(messages)` contract, so matcher, drafting and
+> policy never special-case a vendor. The LLM-judge matcher (`createLlmJudge`) already lands
+> on top of any adapter.
 
 **Definition of done for MVP (Phase 0–3):** a user clones the repo, sets 2 API keys,
 edits `triggers.yaml`, runs `npx mcp-trigger-post start`, and Claude (over MCP) can
