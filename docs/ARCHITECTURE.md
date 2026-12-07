@@ -150,10 +150,11 @@ mcp-trigger-post/
 │  │  ├─ providers/             # @mcp-trigger-post/providers (registers the built-ins)
 │  │  ├─ rss/                   # shipped — RSS/Atom feed scanning (no auth)
 │  │  ├─ apify/                 # shipped — generic scan via Actors/tasks
+│  │  ├─ firecrawl/             # shipped — web scrape/search via Firecrawl
 │  │  ├─ bundlesocial/          # shipped — multi-network post fan-out (buffer-like)
 │  │  ├─ bluesky/               # shipped — AT Protocol scan + post/reply/quote
 │  │  ├─ reddit/                # shipped — subreddit scan + post/comment
-│  │  └─ twitter/ linkedin/ firecrawl/   (planned)
+│  │  └─ twitter/ linkedin/     # (no package — via apify / bundlesocial)
 │  └─ web/                      # (phase 6) local approval dashboard
 ├─ examples/
 │  ├─ reddit-brand-monitor/
@@ -298,8 +299,11 @@ The core never imports an integration. Instead `@mcp-trigger-post/providers` dep
 *and* on the official integrations, exporting `builtinProviders` / `builtinProviderMap` for
 `createRegistry()` and `loadProviderModules({ builtins })`. Adding an official provider is one
 line there; anything else still resolves by npm name from `providers:` in the config. The
-reference integrations shipped this way are `rss` / `apify` (sources), `bundlesocial`
-(target), and `bluesky` / `reddit` (`kind: both` — full scan + publish).
+reference integrations shipped this way are `rss` / `apify` / `firecrawl` (sources),
+`bundlesocial` (target), and `bluesky` / `reddit` (`kind: both` — full scan + publish).
+The two gated networks, X/Twitter and LinkedIn, deliberately ship **no package**: X rides the
+generic `apify` source (plus a community Actor) and LinkedIn goes through `bundlesocial`, which
+keeps the core clear of two paid/ToS-restricted APIs.
 
 ---
 

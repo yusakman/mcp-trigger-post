@@ -9,11 +9,13 @@ source and a target account, and let the LLM host (Claude / GPT / Gemini) drive 
 whole thing over MCP.
 
 > [!IMPORTANT]
-> **Pre-alpha.** Phases 1–3 are runnable: the CLI vertical slice (an RSS source →
-> keyword match → LLM/template reply → approval queue or auto-post → delivery), the
-> **stdio MCP server** that exposes the same engine to an LLM host, and the first free-API
-> integrations — **Bluesky** (scan + post/reply/quote) and **Reddit** (scan + post/comment) —
-> plus the `apify` source and `bundlesocial` fan-out target. See the [roadmap](docs/ROADMAP.md).
+> **Pre-alpha.** Phases 1–5 are runnable: the CLI vertical slice and the **stdio MCP server**
+> that exposes the same engine to an LLM host, a provider-agnostic LLM layer
+> (OpenAI / Anthropic / Google / OpenAI-compatible / local), and the official integrations —
+> **Bluesky** (scan + post/reply/quote), **Reddit** (scan + post/comment), and **Firecrawl**
+> (web scrape / search), plus the `apify` source and `bundlesocial` fan-out target.
+> X/Twitter and LinkedIn are covered through those generic providers rather than dedicated
+> packages — see the [roadmap](docs/ROADMAP.md).
 
 ## Documentation
 
@@ -53,6 +55,7 @@ packages/
     providers/      @mcp-trigger-post/providers      registers the official providers as built-ins
     rss/            @mcp-trigger-post/rss            source: poll RSS/Atom feeds
     apify/          @mcp-trigger-post/apify          source: run Actors, map items → Posts
+    firecrawl/      @mcp-trigger-post/firecrawl      source: scrape pages / search the web → Posts
     bundlesocial/   @mcp-trigger-post/bundlesocial   target: fan a post out to many networks
     bluesky/        @mcp-trigger-post/bluesky        scan + post/reply/quote (AT Protocol)
     reddit/         @mcp-trigger-post/reddit         scan + post/comment (OAuth2)

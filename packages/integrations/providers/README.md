@@ -1,8 +1,9 @@
 # @mcp-trigger-post/providers
 
 The first-party provider bundle. It registers the official integrations (`rss`, `apify`,
-`bundlesocial`, `bluesky`, `reddit`) as **built-ins** so a user can reference them by id
-without an npm lookup, while keeping the core free of any dependency on specific networks.
+`firecrawl`, `bundlesocial`, `bluesky`, `reddit`) as **built-ins** so a user can reference
+them by id without an npm lookup, while keeping the core free of any dependency on specific
+networks.
 
 ```ts
 import { createRegistry, loadProviderModules } from "@mcp-trigger-post/core";

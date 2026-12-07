@@ -8,6 +8,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Phase 5 harder networks: `@mcp-trigger-post/firecrawl`, a `source` provider that watches the
+  web through Firecrawl. `scan: scrape` re-reads a configured `urls` watchlist and
+  content-addresses each page (`<url>#<hash>`), so a *changed* page fires as a new post — the
+  basis of "watch this page" triggers; `scan: search` runs a query and maps each hit to a post.
+  Registered as a built-in in `@mcp-trigger-post/providers`. X/Twitter and LinkedIn ship
+  **no package**: X scan/publish rides the generic `apify` source (plus a community Actor) and
+  LinkedIn posting goes through the `bundlesocial` fan-out target.
 - Phase 4 LLM depth: `AnthropicLlmAdapter` (Anthropic Messages API) and `GoogleLlmAdapter`
   (Gemini `generateContent`), both dependency-free `fetch` adapters plugged into
   `createLlmAdapter`. The system prompt is hoisted to Anthropic's `system` param /

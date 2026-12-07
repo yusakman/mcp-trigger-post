@@ -11,6 +11,7 @@
       "@mcp-trigger-post/provider-kit": ["packages/integrations/provider-kit/src/index.ts"],
       "@mcp-trigger-post/rss": ["packages/integrations/rss/src/index.ts"],
       "@mcp-trigger-post/apify": ["packages/integrations/apify/src/index.ts"],
+      "@mcp-trigger-post/firecrawl": ["packages/integrations/firecrawl/src/index.ts"],
       "@mcp-trigger-post/bundlesocial": ["packages/integrations/bundlesocial/src/index.ts"],
       "@mcp-trigger-post/bluesky": ["packages/integrations/bluesky/src/index.ts"],
       "@mcp-trigger-post/reddit": ["packages/integrations/reddit/src/index.ts"],

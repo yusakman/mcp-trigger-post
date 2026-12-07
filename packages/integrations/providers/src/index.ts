@@ -11,6 +11,7 @@ import type { ProviderModule } from "@mcp-trigger-post/core";
 import { apifyProvider } from "@mcp-trigger-post/apify";
 import { blueskyProvider } from "@mcp-trigger-post/bluesky";
 import { bundlesocialProvider } from "@mcp-trigger-post/bundlesocial";
+import { firecrawlProvider } from "@mcp-trigger-post/firecrawl";
 import { redditProvider } from "@mcp-trigger-post/reddit";
 import { rssProvider } from "@mcp-trigger-post/rss";
 
@@ -18,6 +19,7 @@ import { rssProvider } from "@mcp-trigger-post/rss";
 export const builtinProviders: ProviderModule[] = [
   rssProvider,
   apifyProvider,
+  firecrawlProvider,
   bundlesocialProvider,
   blueskyProvider,
   redditProvider,
@@ -31,5 +33,6 @@ export const builtinProviderMap: Record<string, ProviderModule> = Object.fromEnt
 export { apifyProvider } from "@mcp-trigger-post/apify";
 export { blueskyProvider } from "@mcp-trigger-post/bluesky";
 export { bundlesocialProvider } from "@mcp-trigger-post/bundlesocial";
+export { firecrawlProvider } from "@mcp-trigger-post/firecrawl";
 export { redditProvider } from "@mcp-trigger-post/reddit";
 export { rssProvider } from "@mcp-trigger-post/rss";

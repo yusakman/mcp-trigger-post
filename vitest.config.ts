@@ -11,6 +11,7 @@ export default defineConfig({
       "@mcp-trigger-post/provider-kit": resolve("./packages/integrations/provider-kit/src/index.ts"),
       "@mcp-trigger-post/rss": resolve("./packages/integrations/rss/src/index.ts"),
       "@mcp-trigger-post/apify": resolve("./packages/integrations/apify/src/index.ts"),
+      "@mcp-trigger-post/firecrawl": resolve("./packages/integrations/firecrawl/src/index.ts"),
       "@mcp-trigger-post/bundlesocial": resolve("./packages/integrations/bundlesocial/src/index.ts"),
       "@mcp-trigger-post/bluesky": resolve("./packages/integrations/bluesky/src/index.ts"),
       "@mcp-trigger-post/reddit": resolve("./packages/integrations/reddit/src/index.ts"),

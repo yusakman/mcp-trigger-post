@@ -324,7 +324,7 @@ already-decided architecture:
 | **2** | MCP | stdio MCP server exposing the tool/resource surface — **shipped** |
 | **3** | Free APIs | Reddit + Bluesky full scan+post; Buffer target for fan-out — **shipped** |
 | **4** | LLM depth | Adapters (OpenAI/Anthropic/Google/local) + LLM-judge matcher — **shipped** |
-| **5** | Harder nets | X/Twitter, LinkedIn, Firecrawl/Apify generic scan |
+| **5** | Harder nets | X/Twitter, LinkedIn, Firecrawl/Apify generic scan — **shipped** |
 | **6** | Polish | Local web dashboard, retries/backoff, metrics, docs site |
 
 > **Status.** The Phase 1 slice is runnable today: `createEngine` walks
@@ -355,6 +355,15 @@ already-decided architecture:
 > `parts` envelope — behind the same `complete(messages)` contract, so matcher, drafting and
 > policy never special-case a vendor. The LLM-judge matcher (`createLlmJudge`) already lands
 > on top of any adapter.
+>
+> Phase 5 has shipped the generic web source and settled the two gated networks.
+> `@mcp-trigger-post/firecrawl` watches the web through Firecrawl: `scan: scrape` re-reads a
+> configured `urls` watchlist and content-addresses each page (`<url>#<hash>`), so a *changed*
+> page fires as a new post — the basis of "watch this page" triggers — while `scan: search`
+> runs a query and maps each hit to a post. It joins `apify` as a built-in source. X/Twitter
+> and LinkedIn intentionally ship **no package**: X scan/publish rides the generic `apify`
+> source plus a community Actor, and LinkedIn posting goes through the `bundlesocial` fan-out
+> target — keeping the core free of two paid, ToS-restricted, auth-walled APIs.
 
 **Definition of done for MVP (Phase 0–3):** a user clones the repo, sets 2 API keys,
 edits `triggers.yaml`, runs `npx mcp-trigger-post start`, and Claude (over MCP) can
