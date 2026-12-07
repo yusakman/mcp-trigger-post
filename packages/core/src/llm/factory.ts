@@ -1,4 +1,6 @@
 import type { LlmConfig } from "../config/schema";
+import { AnthropicLlmAdapter } from "./anthropic";
+import { GoogleLlmAdapter } from "./google";
 import { OpenAiCompatibleLlmAdapter, type FetchLike } from "./openai";
 import { TemplateLlmAdapter } from "./template";
 import type { LlmAdapter } from "./types";
@@ -9,9 +11,9 @@ import type { LlmAdapter } from "./types";
  * - no config        → {@link TemplateLlmAdapter} (offline placeholder),
  * - `openai`         → OpenAI's endpoint, requires an `apiKey`,
  * - `openai-compatible` → any compatible server, requires a `baseUrl`,
- * - `local`          → a local server, defaulting to Ollama's port.
- *
- * `anthropic` / `google` land in Phase 4 (docs/ROADMAP.md §11).
+ * - `local`          → a local server, defaulting to Ollama's port,
+ * - `anthropic`      → Anthropic's Messages API, requires an `apiKey`,
+ * - `google`         → Google's Gemini API, requires an `apiKey`.
  */
 
 const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
@@ -64,10 +66,25 @@ export function createLlmAdapter(
         ...shared,
       });
     }
-    case "anthropic":
-    case "google":
-      throw new Error(
-        `The "${config.provider}" LLM provider is not implemented yet (scheduled for Phase 4)`,
-      );
+    case "anthropic": {
+      if (config.apiKey === undefined || config.apiKey === "") {
+        throw new Error('llm.apiKey is required for the "anthropic" provider');
+      }
+      return new AnthropicLlmAdapter({
+        ...(config.baseUrl !== undefined ? { baseUrl: config.baseUrl } : {}),
+        apiKey: config.apiKey,
+        ...shared,
+      });
+    }
+    case "google": {
+      if (config.apiKey === undefined || config.apiKey === "") {
+        throw new Error('llm.apiKey is required for the "google" provider');
+      }
+      return new GoogleLlmAdapter({
+        ...(config.baseUrl !== undefined ? { baseUrl: config.baseUrl } : {}),
+        apiKey: config.apiKey,
+        ...shared,
+      });
+    }
   }
 }

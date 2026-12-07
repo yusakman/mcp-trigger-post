@@ -1,6 +1,6 @@
 /**
  * Provider-agnostic LLM adapter (docs/ROADMAP.md §3, docs/ARCHITECTURE.md §10). Concrete OpenAI /
- * Anthropic / Google / local adapters land in Phase 4.
+ * Anthropic / Google / local adapters live alongside this file (see ./factory.ts).
  */
 
 export type LlmRole = "system" | "user" | "assistant";
