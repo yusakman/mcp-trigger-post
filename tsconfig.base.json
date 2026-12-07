@@ -12,6 +12,8 @@
       "@mcp-trigger-post/rss": ["packages/integrations/rss/src/index.ts"],
       "@mcp-trigger-post/apify": ["packages/integrations/apify/src/index.ts"],
       "@mcp-trigger-post/bundlesocial": ["packages/integrations/bundlesocial/src/index.ts"],
+      "@mcp-trigger-post/bluesky": ["packages/integrations/bluesky/src/index.ts"],
+      "@mcp-trigger-post/reddit": ["packages/integrations/reddit/src/index.ts"],
       "@mcp-trigger-post/providers": ["packages/integrations/providers/src/index.ts"]
     },
     "types": ["node"],

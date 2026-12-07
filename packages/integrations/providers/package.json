@@ -23,8 +23,10 @@
   },
   "dependencies": {
     "@mcp-trigger-post/apify": "workspace:*",
+    "@mcp-trigger-post/bluesky": "workspace:*",
     "@mcp-trigger-post/bundlesocial": "workspace:*",
     "@mcp-trigger-post/core": "workspace:*",
+    "@mcp-trigger-post/reddit": "workspace:*",
     "@mcp-trigger-post/rss": "workspace:*"
   },
   "devDependencies": {

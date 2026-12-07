@@ -45,6 +45,23 @@ describe("HttpClient", () => {
     expect(init.body).toBe(JSON.stringify({ hello: "world" }));
   });
 
+  it("serialises a `form` body as url-encoded", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => jsonResponse({ ok: true }));
+    const http = client(fetchMock as unknown as FetchLike);
+
+    await http.request({
+      path: "/oauth/token",
+      form: { grant_type: "client_credentials", scope: "read", skip: undefined },
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["content-type"]).toBe(
+      "application/x-www-form-urlencoded",
+    );
+    expect(init.body).toBe("grant_type=client_credentials&scope=read");
+  });
+
   it("retries retryable failures then succeeds", async () => {
     const fetchMock = vi
       .fn<(url: string, init: RequestInit) => Promise<Response>>()

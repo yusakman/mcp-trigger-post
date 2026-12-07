@@ -16,8 +16,10 @@ export interface HttpRequestOptions {
   method?: string;
   headers?: Record<string, string>;
   query?: Record<string, string | number | boolean | undefined>;
-  /** Serialised as JSON when present. */
+  /** Serialised as JSON when present (see {@link form} for url-encoded bodies). */
   body?: unknown;
+  /** Serialised as `application/x-www-form-urlencoded`; ignored when `body` is set. */
+  form?: Record<string, string | number | boolean | undefined>;
   signal?: AbortSignal;
 }
 
@@ -75,10 +77,12 @@ export class HttpClient {
       ...this.defaultHeaders,
       ...req.headers,
     };
-    const hasBody = req.body !== undefined;
-    if (hasBody && !hasHeader(headers, "content-type")) headers["content-type"] = "application/json";
-    const body = hasBody ? JSON.stringify(req.body) : undefined;
-    const method = req.method ?? (hasBody ? "POST" : "GET");
+    const isForm = req.body === undefined && req.form !== undefined;
+    const body = serializeBody(req);
+    if (body !== undefined && !hasHeader(headers, "content-type")) {
+      headers["content-type"] = isForm ? "application/x-www-form-urlencoded" : "application/json";
+    }
+    const method = req.method ?? (body !== undefined ? "POST" : "GET");
 
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       let response: Response;
@@ -168,6 +172,17 @@ export class HttpClient {
 
 export function createHttpClient(options: HttpClientOptions): HttpClient {
   return new HttpClient(options);
+}
+
+function serializeBody(req: HttpRequestOptions): string | undefined {
+  if (req.body !== undefined) return JSON.stringify(req.body);
+  if (req.form === undefined) return undefined;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(req.form)) {
+    if (value === undefined) continue;
+    params.set(key, String(value));
+  }
+  return params.toString();
 }
 
 function hasHeader(headers: Record<string, string>, name: string): boolean {
