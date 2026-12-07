@@ -19,7 +19,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["packages/**/*.test.ts"],
+    include: ["packages/**/*.test.ts", "examples/**/*.test.ts"],
     environment: "node",
     globals: false,
     passWithNoTests: true,

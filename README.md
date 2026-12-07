@@ -76,7 +76,7 @@ defaults:
 sources:
   hn: { provider: rss, options: { feeds: ["https://news.ycombinator.com/rss"] } }
 targets:
-  social: { provider: bundlesocial, auth: { token: "${BUNDLESOCIAL_TOKEN}" } }
+  social: { provider: bundlesocial, auth: { apiKey: "${BUNDLESOCIAL_API_KEY:-}" } }
 triggers:
   - name: mentions
     sources: [hn]

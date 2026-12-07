@@ -1,0 +1,55 @@
+# Watch a competitor's pricing / changelog pages and draft an announcement when they change.
+#
+# Firecrawl re-reads the pages every tick; the provider content-addresses each page, so only a
+# *changed* page reaches the matcher (an unchanged page is deduped by the engine). A change is
+# news, not a reply — so this posts rather than replying, and fans out through bundle.social.
+version: 1
+
+defaults:
+  storage: { driver: sqlite, path: ./.mcp-trigger-post/state.db }
+  llm:
+    provider: openai
+    model: gpt-4o-mini
+    apiKey: "${OPENAI_API_KEY}"
+  policy:
+    mode: approval
+    rateLimit: { maxPerHour: 3, maxPerDay: 10 }
+
+sources:
+  competitor-pricing:
+    provider: firecrawl
+    auth: { apiKey: "${FIRECRAWL_API_KEY}" }
+    options:
+      scan: scrape
+      urls:
+        - "https://example.com/pricing"
+        - "https://example.com/changelog"
+      onlyMainContent: true
+      formats: [markdown]
+
+targets:
+  social:
+    provider: bundlesocial
+    auth: { apiKey: "${BUNDLESOCIAL_API_KEY}" }
+    options:
+      teamId: "${BUNDLESOCIAL_TEAM_ID}"
+      socialAccountTypes: [LINKEDIN, TWITTER]   # no dedicated X/LinkedIn package — fan out here
+
+triggers:
+  - name: firecrawl-pricing-watch
+    sources: [competitor-pricing]
+    every: 1h
+    match:
+      any:
+        - llm:
+            prompt: "Does this page announce a price change, a new plan, a new feature, or a discount?"
+            threshold: 0.6
+    action:
+      target: social
+      mode: post                               # a change is news, not a reply
+      replyTo: none
+      llm:
+        persona: "Concise, factual product-marketing voice for Acme. No hype, no emoji, under 240 characters."
+        maxChars: 260
+      policy:
+        mode: approval

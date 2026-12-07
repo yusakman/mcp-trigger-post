@@ -1,0 +1,51 @@
+# Reply to Hacker News posts that mention your brand, fanning the reply out to the
+# networks bundle.social covers.
+#
+# This example runs end-to-end with NO API keys: `run --dry-run` never publishes, and the
+# `${VAR:-}` fallbacks let the file load with no environment set. Set the variables (or drop
+# the `:-` fallback) to publish for real.
+version: 1
+
+defaults:
+  storage: { driver: sqlite, path: ./.mcp-trigger-post/state.db }
+  policy:
+    mode: approval            # a human signs off before anything is posted
+    rateLimit: { maxPerHour: 5, maxPerDay: 30 }
+    cooldownPerAuthor: 7d
+
+sources:
+  hacker-news:
+    provider: rss             # no auth: poll public RSS/Atom feeds
+    options:
+      feeds:
+        - "https://news.ycombinator.com/rss"
+        - "https://hnrss.org/newest?q=acme"    # HN search feed, pre-filtered to "acme"
+      maxItems: 50
+
+targets:
+  social:
+    provider: bundlesocial
+    auth: { apiKey: "${BUNDLESOCIAL_API_KEY:-}" }
+    options:
+      teamId: "${BUNDLESOCIAL_TEAM_ID:-team_example}"
+      socialAccountTypes: [BLUESKY, LINKEDIN]
+
+triggers:
+  - name: hn-brand-mentions
+    sources: [hacker-news]
+    every: 5m
+    match:
+      any:                                 # OR across branches
+        - keywords: ["acme", "acme.io"]
+        - regex: "(?i)\\bacme\\s+(app|tool|api)\\b"
+      all:                                 # AND
+        - notAuthor: ["acmebot"]
+    action:
+      target: social
+      mode: reply
+      replyTo: original                    # reply in-thread to the matched post
+      llm:
+        # Used verbatim when no `defaults.llm` is configured (offline template adapter).
+        template: "Thanks for the mention! — the Acme team · https://acme.io"
+      policy:
+        mode: approval

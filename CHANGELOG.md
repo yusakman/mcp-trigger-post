@@ -8,6 +8,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Ready-to-run `examples/`, one config per integration: `rss-hn-keyword-reply` (dry-runs with
+  no keys), `reddit-brand-monitor`, `bluesky-mention-auto` (opt-in auto-post), and
+  `firecrawl-page-watch` (content-addressed page-change detection → fan-out). Each ships a
+  `triggers.yaml`, a README and a `.env.example`; `examples/config.test.ts` loads every config
+  in CI so the set stays valid.
 - Phase 5 harder networks: `@mcp-trigger-post/firecrawl`, a `source` provider that watches the
   web through Firecrawl. `scan: scrape` re-reads a configured `urls` watchlist and
   content-addresses each page (`<url>#<hash>`), so a *changed* page fires as a new post — the

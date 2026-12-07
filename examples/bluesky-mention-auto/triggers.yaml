@@ -1,0 +1,53 @@
+# Auto-reply to Bluesky mentions.
+#
+# This opts into `mode: auto`, so matched posts are answered without a human — still bounded
+# by the hard rate limits below (enforced in code, never in the prompt). Switch to
+# `mode: approval` if you would rather sign off on each reply.
+version: 1
+
+defaults:
+  storage: { driver: sqlite, path: ./.mcp-trigger-post/state.db }
+  llm:
+    provider: anthropic
+    model: claude-3-5-haiku-latest
+    apiKey: "${ANTHROPIC_API_KEY}"
+  policy:
+    mode: approval
+    rateLimit: { maxPerHour: 10, maxPerDay: 50 }
+
+sources:
+  bsky-mentions:
+    provider: bluesky
+    auth: { identifier: "${BSKY_HANDLE}", password: "${BSKY_APP_PASSWORD}" }
+    options: { scan: mentions, limit: 50 }
+
+targets:
+  bsky-me:
+    provider: bluesky
+    auth: { identifier: "${BSKY_HANDLE}", password: "${BSKY_APP_PASSWORD}" }
+    options: { langs: [en] }
+
+triggers:
+  - name: bsky-mention-auto
+    sources: [bsky-mentions]
+    every: 2m
+    match:
+      all:
+        - language: [en]
+        - notAuthor: ["spam.example"]
+      any:
+        - keywords: ["acme", "acme.io"]
+        - llm:
+            prompt: "Does this post ask Acme for support or report a problem with an Acme product?"
+            threshold: 0.6
+    action:
+      target: bsky-me
+      mode: reply
+      replyTo: original
+      llm:
+        persona: "The friendly Acme support account. Answer in one or two sentences, link https://acme.io/help, and say you are with Acme."
+        maxChars: 300
+      policy:
+        mode: auto                           # opt-in: post without approval
+        rateLimit: { maxPerHour: 6, maxPerDay: 20 }
+        blockIf: ["nsfw"]

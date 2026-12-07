@@ -1,0 +1,62 @@
+# Monitor Reddit for brand mentions and reply in-thread.
+#
+# Reddit uses OAuth2. Scanning public posts uses an app-only (client_credentials) token, so
+# only `clientId` + `clientSecret` are needed there. Replying requires a *user* grant, i.e.
+# a username and password on the target.
+#
+# Create a "script" app at https://www.reddit.com/prefs/apps to get the client id/secret.
+version: 1
+
+defaults:
+  storage: { driver: sqlite, path: ./.mcp-trigger-post/state.db }
+  llm:
+    provider: openai
+    model: gpt-4o-mini
+    apiKey: "${OPENAI_API_KEY}"
+  policy:
+    mode: approval
+    rateLimit: { maxPerHour: 5, maxPerDay: 30 }
+    cooldownPerAuthor: 7d
+
+sources:
+  reddit-search:
+    provider: reddit
+    auth:
+      clientId: "${REDDIT_CLIENT_ID}"
+      clientSecret: "${REDDIT_CLIENT_SECRET}"
+    options:
+      search: { query: "acme", sort: new, time: week }
+      limit: 50
+
+targets:
+  reddit-me:
+    provider: reddit
+    auth:
+      clientId: "${REDDIT_CLIENT_ID}"
+      clientSecret: "${REDDIT_CLIENT_SECRET}"
+      username: "${REDDIT_USERNAME}"
+      password: "${REDDIT_PASSWORD}"
+    options:
+      userAgent: "acme-brand-monitor/1.0 (by /u/acme_official)"
+
+triggers:
+  - name: reddit-brand-monitor
+    sources: [reddit-search]
+    every: 10m
+    match:
+      any:
+        - keywords: ["acme", "acme.io", "acme app"]
+        - regex: "(?i)\\bacme\\s+(down|outage|bug|slow|broken)\\b"
+      all:
+        - minScore: 1                        # skip downvoted / dead posts
+        - notAuthor: ["acme_official", "acmebot"]
+    action:
+      target: reddit-me
+      mode: comment                          # comment in-thread on the matched submission
+      replyTo: original
+      llm:
+        persona: "A calm, helpful Acme support engineer. Disclose you work at Acme, never argue, keep it under three sentences."
+        maxChars: 500
+      policy:
+        mode: approval
+        cooldownPerAuthor: 7d

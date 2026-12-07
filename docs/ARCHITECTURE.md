@@ -156,10 +156,11 @@ mcp-trigger-post/
 │  │  ├─ reddit/                # shipped — subreddit scan + post/comment
 │  │  └─ twitter/ linkedin/     # (no package — via apify / bundlesocial)
 │  └─ web/                      # (phase 6) local approval dashboard
-├─ examples/
-│  ├─ reddit-brand-monitor/
-│  ├─ rss-hn-keyword-reply/
-│  └─ bluesky-mention-auto/
+├─ examples/                    # ready-to-run triggers.yaml configs (validated in CI)
+│  ├─ rss-hn-keyword-reply/     # RSS → keyword match → reply (no keys to dry-run)
+│  ├─ reddit-brand-monitor/     # reddit scan + comment
+│  ├─ bluesky-mention-auto/     # bluesky mentions → auto-reply
+│  └─ firecrawl-page-watch/     # watch a page for changes → fan-out
 └─ .github/workflows/           # ci (lint, typecheck, test), release
 ```
 
