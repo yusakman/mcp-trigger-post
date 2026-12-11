@@ -19,6 +19,9 @@ whole thing over MCP.
 
 ## Documentation
 
+User-facing guides (getting started, configuration, providers, MCP, examples) are built
+with Starlight from [`apps/docs`](apps/docs). The design docs live in-repo:
+
 | Doc                                       | Contents                                                                                  |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [docs/ROADMAP.md](docs/ROADMAP.md)         | Pitch, scope, locked decisions, config/provider contracts, phased roadmap                  |
@@ -59,6 +62,8 @@ packages/
     bundlesocial/   @mcp-trigger-post/bundlesocial   target: fan a post out to many networks
     bluesky/        @mcp-trigger-post/bluesky        scan + post/reply/quote (AT Protocol)
     reddit/         @mcp-trigger-post/reddit         scan + post/comment (OAuth2)
+apps/
+  docs/   @mcp-trigger-post/docs   Starlight documentation site
 docs/     design docs (roadmap + architecture)
 ```
 

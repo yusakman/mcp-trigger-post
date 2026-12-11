@@ -29,6 +29,7 @@ so please run them before opening a PR.
 | `packages/integrations/*`  | one package per network                                          |
 | `packages/integrations/provider-kit` | `@mcp-trigger-post/provider-kit` — the shared toolkit providers are built on |
 | `packages/integrations/providers`    | `@mcp-trigger-post/providers` — registers the official providers as built-ins |
+| `apps/docs`                | `@mcp-trigger-post/docs` — Starlight docs site (`pnpm --filter @mcp-trigger-post/docs dev`) |
 | `docs/`                    | [roadmap](docs/ROADMAP.md) and [architecture](docs/ARCHITECTURE.md) |
 
 ## Adding a provider (the highest-leverage contribution)

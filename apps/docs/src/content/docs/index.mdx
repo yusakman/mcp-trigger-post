@@ -1,0 +1,47 @@
+---
+title: mcp-trigger-post
+description: Open-source (MIT) trigger engine + MCP server that watches social/web sources and reacts through the destinations you choose.
+template: splash
+hero:
+  tagline: Define a trigger in YAML, point it at a source and a target, and let your LLM host (Claude / GPT / Gemini) drive the whole thing over MCP.
+  actions:
+    - text: Get started
+      link: getting-started/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/yusakman/mcp-trigger-post
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+An open-source (MIT) trigger engine + MCP server. **Bring your own API keys. No SaaS, no hosted backend, no vendor lock-in.**
+
+<CardGrid>
+  <Card title="Config-driven" icon="setting">
+    Define triggers in `triggers.yaml` — the sources to watch, the match conditions, and the action to take.
+  </Card>
+  <Card title="MCP-first" icon="rocket">
+    The model configures and operates the engine over stdio. Natural language in, live triggers out.
+  </Card>
+  <Card title="Vendor-neutral" icon="puzzle">
+    Thin core, fat plugins. Swap sources and destinations without touching the engine.
+  </Card>
+  <Card title="Runs on your machine" icon="laptop">
+    No hosted backend, no accounts, no telemetry.
+  </Card>
+</CardGrid>
+
+## Where to next?
+
+<LinkCard
+  title="Get started"
+  href="getting-started/"
+  description="Install, write a trigger, and run it end-to-end with no API keys."
+/>
+<LinkCard
+  title="Use it from an LLM host"
+  href="mcp/"
+  description="Point Claude Desktop, Cursor, or VS Code at the stdio MCP server."
+/>

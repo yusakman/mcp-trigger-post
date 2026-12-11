@@ -130,6 +130,8 @@ mcp-trigger-post/
 ├─ SECURITY.md
 ├─ CHANGELOG.md
 ├─ .gitattributes
+├─ apps/
+│  └─ docs/                     # @mcp-trigger-post/docs — Starlight site (published docs)
 ├─ docs/
 │  ├─ ROADMAP.md                # scope, decisions, config/provider contracts, roadmap
 │  └─ ARCHITECTURE.md           # this file
@@ -161,7 +163,7 @@ mcp-trigger-post/
 │  ├─ reddit-brand-monitor/     # reddit scan + comment
 │  ├─ bluesky-mention-auto/     # bluesky mentions → auto-reply
 │  └─ firecrawl-page-watch/     # watch a page for changes → fan-out
-└─ .github/workflows/           # ci (lint, typecheck, test), release
+└─ .github/workflows/           # ci (lint, typecheck, test), release, docs (Starlight → Cloudflare Pages)
 ```
 
 ---
