@@ -1,7 +1,7 @@
 # @mcp-trigger-post/rss
 
 RSS/Atom **source** provider: poll feeds and normalise their entries onto the canonical
-[`Post`](https://github.com/Kilo-Org/mcp-trigger-post) shape. No auth, which makes it the
+[`Post`](https://github.com/yusakman/mcp-trigger-post) shape. No auth, which makes it the
 quickest integration to run the engine against.
 
 ## Configure

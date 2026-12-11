@@ -6,6 +6,13 @@
   "packageManager": "pnpm@12.6.0",
   "description": "Vendor-neutral trigger engine + MCP server that watches sources and reacts through the destinations you choose.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yusakman/mcp-trigger-post.git"
+  },
+  "homepage": "https://github.com/yusakman/mcp-trigger-post#readme",
+  "bugs": { "url": "https://github.com/yusakman/mcp-trigger-post/issues" },
+  "keywords": ["mcp", "model-context-protocol", "automation", "triggers", "monorepo"],
   "engines": {
     "node": ">=20"
   },
@@ -15,9 +22,14 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm -r build && changeset publish"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
     "@eslint/js": "^9.14.0",
     "@types/node": "^22.9.0",
     "eslint": "^9.14.0",

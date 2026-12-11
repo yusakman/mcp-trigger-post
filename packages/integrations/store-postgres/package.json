@@ -3,6 +3,15 @@
   "version": "0.0.0",
   "description": "Postgres Store driver for mcp-trigger-post: durable, multi-tenant state for hosted deployments.",
   "license": "MIT",
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yusakman/mcp-trigger-post.git",
+    "directory": "packages/integrations/store-postgres"
+  },
+  "homepage": "https://github.com/yusakman/mcp-trigger-post#readme",
+  "bugs": { "url": "https://github.com/yusakman/mcp-trigger-post/issues" },
+  "keywords": ["mcp", "model-context-protocol", "postgres", "store", "multi-tenant", "automation"],
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

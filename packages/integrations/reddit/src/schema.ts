@@ -54,7 +54,7 @@ export const RedditOptionsSchema = z.object({
   userAgent: z
     .string()
     .min(1)
-    .default("mcp-trigger-post/0.0.0 (+https://github.com/Kilo-Org/mcp-trigger-post)"),
+    .default("mcp-trigger-post/0.0.0 (+https://github.com/yusakman/mcp-trigger-post)"),
 });
 
 export type RedditListingSort = z.infer<typeof RedditListingSortSchema>;

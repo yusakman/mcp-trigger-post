@@ -3,6 +3,15 @@
   "version": "0.0.0",
   "description": "Shared toolkit for writing mcp-trigger-post providers: defineProvider, resilient HTTP, typed errors.",
   "license": "MIT",
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yusakman/mcp-trigger-post.git",
+    "directory": "packages/integrations/provider-kit"
+  },
+  "homepage": "https://github.com/yusakman/mcp-trigger-post#readme",
+  "bugs": { "url": "https://github.com/yusakman/mcp-trigger-post/issues" },
+  "keywords": ["mcp", "model-context-protocol", "provider", "sdk", "automation"],
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

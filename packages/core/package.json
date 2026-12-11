@@ -3,6 +3,15 @@
   "version": "0.0.0",
   "description": "Trigger engine core: config, providers, matching, policy, storage.",
   "license": "MIT",
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yusakman/mcp-trigger-post.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/yusakman/mcp-trigger-post#readme",
+  "bugs": { "url": "https://github.com/yusakman/mcp-trigger-post/issues" },
+  "keywords": ["mcp", "model-context-protocol", "automation", "triggers", "ai-agents"],
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
