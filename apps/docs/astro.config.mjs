@@ -34,6 +34,7 @@ export default defineConfig({
         {
           label: "Project",
           items: [
+            "sponsors",
             { label: "Contributing", link: `${repo}/blob/main/CONTRIBUTING.md` },
             { label: "Security", link: `${repo}/blob/main/SECURITY.md` },
           ],
