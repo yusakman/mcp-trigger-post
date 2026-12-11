@@ -241,7 +241,10 @@ author_cooldowns  (trigger_id, provider, author_id, last_action_at)
 
 - **WAL mode** + busy timeout for single-file, multi-process safety.
 - Migrations are versioned (`store/migrations/*.sql`), applied on startup.
-- Store is behind a `Store` interface so Postgres/Redis/KV adapters can be added later.
+- The `Store` contract is **asynchronous** so networked databases fit the same seam. Drivers
+  register with `createStore`: `sqlite` is built in, and
+  `@mcp-trigger-post/store-postgres` adds a multi-tenant Postgres driver (table `prefix` +
+  row-level `tenant` scoping) for hosted deployments.
 
 ---
 
@@ -338,7 +341,8 @@ keeps the core clear of two paid/ToS-restricted APIs.
 
 - **Package manager:** pnpm workspaces · **Language:** TypeScript (ESM, ≥ Node 20)
 - **Validation:** Zod for config + provider options
-- **DB:** better-sqlite3 (sync, fast) behind a `Store` interface
+- **DB:** better-sqlite3 (sync under the hood) behind an async `Store` interface; a Postgres
+  driver (`@mcp-trigger-post/store-postgres`) ships separately for hosted, multi-tenant state
 - **Scheduling:** croner (in-process) — revisit in open question #1
 - **MCP:** `@modelcontextprotocol/sdk` (stdio)
 - **LLM:** thin adapter interface; OpenAI, Anthropic (Messages API) and Google (Gemini) over

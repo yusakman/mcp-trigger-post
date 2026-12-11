@@ -26,7 +26,7 @@ describe("createPolicyEngine", () => {
     const store = new SqliteStore();
     const at = new Date("2024-06-01T00:00:00.000Z");
     const rules = policy({ mode: "auto", cooldownPerAuthor: "7d" });
-    store.setAuthorCooldown("t1", "rss", "alice", "2024-05-30T00:00:00.000Z");
+    await store.setAuthorCooldown("t1", "rss", "alice", "2024-05-30T00:00:00.000Z");
 
     const blocked = await engine(rules, store).evaluate({ ...base, now: at });
     expect(blocked.decision).toBe("block");
@@ -55,12 +55,12 @@ describe("createPolicyEngine", () => {
     const at = new Date("2024-06-01T12:00:00.000Z");
     const rules = policy({ mode: "auto", rateLimit: { maxPerHour: 2, maxPerDay: 3 } });
 
-    store.recordRateEvent("t1", "2024-06-01T11:30:00.000Z");
-    store.recordRateEvent("t1", "2024-06-01T11:45:00.000Z");
+    await store.recordRateEvent("t1", "2024-06-01T11:30:00.000Z");
+    await store.recordRateEvent("t1", "2024-06-01T11:45:00.000Z");
     expect((await engine(rules, store).evaluate({ ...base, now: at })).decision).toBe("block");
 
     // A third event from earlier the same day counts toward the daily cap, not the hour.
-    store.recordRateEvent("t1", "2024-06-01T09:00:00.000Z");
+    await store.recordRateEvent("t1", "2024-06-01T09:00:00.000Z");
     expect((await engine(rules, store).evaluate({ ...base, now: at })).decision).toBe("block");
     const hourly = engine(policy({ mode: "auto", rateLimit: { maxPerHour: 3 } }), store);
     expect((await hourly.evaluate({ ...base, now: at })).decision).toBe("auto");

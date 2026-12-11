@@ -118,7 +118,7 @@ describe("runCli", () => {
   });
 
   it("lists pending actions", async () => {
-    const engine = fakeEngine({ listPending: () => [makeAction()] });
+    const engine = fakeEngine({ listPending: async () => [makeAction()] });
     const { deps, output } = harness(engine);
     expect(await runCli(["queue"], deps)).toBe(0);
     expect(output[0]).toContain("a1");

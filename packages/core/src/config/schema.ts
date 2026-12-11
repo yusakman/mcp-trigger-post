@@ -5,10 +5,10 @@ import { z } from "zod";
  * the loader (see ./loader.ts) parses YAML/JSON and interpolates `${VAR}` first.
  */
 
-export const CAPABILITIES = ["scan", "post", "reply", "quote", "comment", "dm"] as const;
+export const CAPABILITIES = ["scan", "post", "reply", "quote", "comment", "dm", "repost"] as const;
 export const CapabilitySchema = z.enum(CAPABILITIES);
 
-export const PublishModeSchema = z.enum(["reply", "post", "quote", "comment", "dm"]);
+export const PublishModeSchema = z.enum(["reply", "post", "quote", "comment", "dm", "repost"]);
 export const ApprovalModeSchema = z.enum(["approval", "auto"]);
 
 export const RateLimitSchema = z.object({
@@ -40,8 +40,14 @@ export const LlmSchema = z.object({
   temperature: z.number().min(0).max(2).optional(),
 });
 
+export const StorageDriverSchema = z.enum(["sqlite", "postgres"]);
+
 export const StorageSchema = z.object({
-  driver: z.literal("sqlite").default("sqlite"),
+  driver: StorageDriverSchema.default("sqlite"),
+  /**
+   * sqlite: the database file path (`":memory:"` for ephemeral). For `postgres` the connection
+   * details are supplied to the driver out of band (an injected client/connection string).
+   */
   path: z.string().default("./.mcp-trigger-post/state.db"),
 });
 
@@ -141,5 +147,7 @@ export type LlmConfig = z.infer<typeof LlmSchema>;
 export type LlmProviderConfig = z.infer<typeof LlmProviderSchema>;
 export type EndpointConfig = z.infer<typeof EndpointSchema>;
 export type DefaultsConfig = z.infer<typeof DefaultsSchema>;
+export type StorageConfig = z.infer<typeof StorageSchema>;
+export type StorageDriverConfig = z.infer<typeof StorageDriverSchema>;
 export type CapabilityConfig = z.infer<typeof CapabilitySchema>;
 export type PublishModeConfig = z.infer<typeof PublishModeSchema>;

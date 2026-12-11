@@ -5,10 +5,10 @@
  */
 
 /** What a provider module is able to do. */
-export type Capability = "scan" | "post" | "reply" | "quote" | "comment" | "dm";
+export type Capability = "scan" | "post" | "reply" | "quote" | "comment" | "dm" | "repost";
 
 /** Publication modes an action can request. */
-export type PublishMode = "reply" | "post" | "quote" | "comment" | "dm";
+export type PublishMode = "reply" | "post" | "quote" | "comment" | "dm" | "repost";
 
 /**
  * Canonical, provider-neutral representation of a scanned item.

@@ -26,7 +26,7 @@ export interface ServerDeps {
   isSchedulerRunning?: () => boolean;
 }
 
-const publishMode = z.enum(["reply", "post", "quote", "comment", "dm"]);
+const publishMode = z.enum(["reply", "post", "quote", "comment", "dm", "repost"]);
 
 /** The `upsert_trigger` payload: a loose shape for the model, strictly validated by core. */
 const TriggerArg = z.object({
@@ -64,7 +64,7 @@ export function createTriggerPostServer(deps: ServerDeps): McpServer {
       description: "List configured triggers with their sources, schedule, target and last run.",
       inputSchema: {},
     },
-    () => run(() => engine.getStatus().triggers),
+    () => run(async () => (await engine.getStatus()).triggers),
   );
 
   server.registerTool(
@@ -104,7 +104,7 @@ export function createTriggerPostServer(deps: ServerDeps): McpServer {
       description: "Remove a trigger from triggers.yaml by name.",
       inputSchema: { name: z.string().describe("Trigger name.") },
     },
-    ({ name }) => run(() => ({ deleted: engine.deleteTrigger(name) })),
+    ({ name }) => run(async () => ({ deleted: await engine.deleteTrigger(name) })),
   );
 
   // --- run + sources ---------------------------------------------------------
@@ -150,7 +150,7 @@ export function createTriggerPostServer(deps: ServerDeps): McpServer {
       description: "List actions waiting for human approval.",
       inputSchema: { limit: z.number().int().positive().optional() },
     },
-    ({ limit }) => run(() => engine.listPending(limit)),
+    ({ limit }) => run(async () => engine.listPending(limit)),
   );
 
   server.registerTool(
@@ -191,7 +191,7 @@ export function createTriggerPostServer(deps: ServerDeps): McpServer {
     },
     ({ actionId, text }) =>
       run(async () => {
-        engine.editAction(actionId, text);
+        await engine.editAction(actionId, text);
         return engine.approve(actionId);
       }),
   );
@@ -203,7 +203,7 @@ export function createTriggerPostServer(deps: ServerDeps): McpServer {
       description: "Reject a pending action so it is never published.",
       inputSchema: { actionId: z.string(), reason: z.string().optional() },
     },
-    ({ actionId, reason }) => run(() => engine.reject(actionId, reason)),
+    ({ actionId, reason }) => run(async () => engine.reject(actionId, reason)),
   );
 
   // --- meta ------------------------------------------------------------------
@@ -226,8 +226,8 @@ export function createTriggerPostServer(deps: ServerDeps): McpServer {
       inputSchema: {},
     },
     () =>
-      run(() => ({
-        ...engine.getStatus(),
+      run(async () => ({
+        ...(await engine.getStatus()),
         configPath: deps.configPath,
         schedulerRunning: deps.isSchedulerRunning?.() ?? false,
       })),
@@ -264,7 +264,11 @@ export function createTriggerPostServer(deps: ServerDeps): McpServer {
     },
     async (uri) => ({
       contents: [
-        { uri: uri.href, mimeType: "application/json", text: stringify(engine.listPending()) },
+        {
+          uri: uri.href,
+          mimeType: "application/json",
+          text: stringify(await engine.listPending()),
+        },
       ],
     }),
   );
@@ -282,7 +286,7 @@ export function createTriggerPostServer(deps: ServerDeps): McpServer {
         {
           uri: uri.href,
           mimeType: "application/json",
-          text: stringify(engine.listActions({ limit: 50 })),
+          text: stringify(await engine.listActions({ limit: 50 })),
         },
       ],
     }),

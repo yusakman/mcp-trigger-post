@@ -33,14 +33,9 @@ export function parseConfigText(text: string, format: ConfigFormat): unknown {
   }
 }
 
-/** Load and validate config from a string (used by tests and embedders). */
-export function loadConfigFromString(
-  text: string,
-  format: ConfigFormat = "yaml",
-  options: LoadOptions = {},
-): Config {
-  const parsed = parseConfigText(text, format);
-  const resolved = interpolate(parsed, options);
+/** Validate (and interpolate `${VAR}` in) an already-parsed config value. */
+export function resolveConfig(input: unknown, options: LoadOptions = {}): Config {
+  const resolved = interpolate(input, options);
 
   const result = ConfigSchema.safeParse(resolved);
   if (!result.success) {
@@ -53,6 +48,15 @@ export function loadConfigFromString(
     );
   }
   return result.data;
+}
+
+/** Load and validate config from a string (used by tests and embedders). */
+export function loadConfigFromString(
+  text: string,
+  format: ConfigFormat = "yaml",
+  options: LoadOptions = {},
+): Config {
+  return resolveConfig(parseConfigText(text, format), options);
 }
 
 /** Load and validate config from a file path (`.yaml`/`.yml`/`.json`). */

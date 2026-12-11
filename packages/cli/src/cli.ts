@@ -103,7 +103,7 @@ async function commandRun(
     }
     return failed ? 1 : 0;
   } finally {
-    engine.close();
+    await engine.close();
   }
 }
 
@@ -116,7 +116,7 @@ async function commandQueue(
   const { engine } = await deps.load(configPath, { verbose });
   try {
     const limit = typeof limitFlag === "string" ? Number(limitFlag) : undefined;
-    const pending = engine.listPending(Number.isInteger(limit) ? limit : undefined);
+    const pending = await engine.listPending(Number.isInteger(limit) ? limit : undefined);
     if (pending.length === 0) {
       deps.out("No pending actions.");
       return 0;
@@ -124,7 +124,7 @@ async function commandQueue(
     for (const action of pending) deps.out(formatAction(action));
     return 0;
   } finally {
-    engine.close();
+    await engine.close();
   }
 }
 
@@ -147,7 +147,7 @@ async function commandApprove(
     deps.err(message(error));
     return 1;
   } finally {
-    engine.close();
+    await engine.close();
   }
 }
 
@@ -164,14 +164,14 @@ async function commandReject(
   }
   const { engine } = await deps.load(configPath, { verbose });
   try {
-    const record = engine.reject(actionId, reason);
+    const record = await engine.reject(actionId, reason);
     deps.out(`Action ${record.id} is now ${record.status}.`);
     return 0;
   } catch (error) {
     deps.err(message(error));
     return 1;
   } finally {
-    engine.close();
+    await engine.close();
   }
 }
 
@@ -190,7 +190,7 @@ async function commandStatus(
     for (const name of engine.listTriggers()) deps.out(`  ${name}`);
     return 0;
   } finally {
-    engine.close();
+    await engine.close();
   }
 }
 
@@ -205,7 +205,7 @@ async function commandStart(
   deps.out("mcp-trigger-post started. Press Ctrl+C to stop.");
   deps.installSignalHandlers(async () => {
     await scheduler.stop();
-    loaded.engine.close();
+    await loaded.engine.close();
   });
   return 0;
 }

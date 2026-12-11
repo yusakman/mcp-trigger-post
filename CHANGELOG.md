@@ -8,6 +8,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Hosting seams** for embedded/hosted deployments. The `Store` contract is now asynchronous
+  (the SQLite driver simply returns already-resolved values), storage drivers are chosen through
+  `createStore` — the `driver` union gains `postgres` plus a registry (`registerStoreDriver`) —
+  and the new `@mcp-trigger-post/store-postgres` package implements it with a table `prefix` and
+  row-level `tenant` scoping for multi-tenant state. `EngineOptions` gains `persist` (replace the
+  `triggers.yaml` writer with a database) and `resolveAuth` (inject decrypted per-tenant secrets
+  at run time), the loader gains `resolveConfig` for object configs, `createEngine`'s trigger
+  CRUD is async, and `PublishMode`/`Capability` gain a `repost` value.
 - Ready-to-run `examples/`, one config per integration: `rss-hn-keyword-reply` (dry-runs with
   no keys), `reddit-brand-monitor`, `bluesky-mention-auto` (opt-in auto-post), and
   `firecrawl-page-watch` (content-addressed page-change detection → fan-out). Each ships a

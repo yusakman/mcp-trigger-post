@@ -99,7 +99,7 @@ export async function loadServerContext(
     async close() {
       started = false;
       await scheduler.stop();
-      engine.close();
+      await engine.close();
     },
   };
 }

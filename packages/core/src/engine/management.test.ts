@@ -99,9 +99,9 @@ describe("engine trigger management", () => {
     expect(engine.getTrigger("missing")).toBeUndefined();
   });
 
-  it("upserts a new trigger, persists it and updates the in-memory config", () => {
+  it("upserts a new trigger, persists it and updates the in-memory config", async () => {
     const { engine, configPath } = setup();
-    const created = engine.upsertTrigger({
+    const created = await engine.upsertTrigger({
       name: "releases",
       enabled: true,
       sources: ["feed"],
@@ -119,9 +119,9 @@ describe("engine trigger management", () => {
     expect(text.match(/name: brand/g)).toHaveLength(1);
   });
 
-  it("replaces an existing trigger without duplicating it", () => {
+  it("replaces an existing trigger without duplicating it", async () => {
     const { engine } = setup();
-    engine.upsertTrigger({
+    await engine.upsertTrigger({
       name: "brand",
       enabled: true,
       sources: ["feed"],
@@ -133,9 +133,9 @@ describe("engine trigger management", () => {
     expect(engine.getTrigger("brand")?.every).toBe("30m");
   });
 
-  it("rejects triggers that reference unknown sources or targets", () => {
+  it("rejects triggers that reference unknown sources or targets", async () => {
     const { engine } = setup();
-    expect(() =>
+    await expect(
       engine.upsertTrigger({
         name: "bad",
         enabled: true,
@@ -144,8 +144,8 @@ describe("engine trigger management", () => {
         match: {},
         action: { target: "out", mode: "reply", replyTo: "original" },
       }),
-    ).toThrow(/unknown source/);
-    expect(() =>
+    ).rejects.toThrow(/unknown source/);
+    await expect(
       engine.upsertTrigger({
         name: "bad",
         enabled: true,
@@ -154,20 +154,20 @@ describe("engine trigger management", () => {
         match: {},
         action: { target: "nope", mode: "reply", replyTo: "original" },
       }),
-    ).toThrow(/unknown target/);
+    ).rejects.toThrow(/unknown target/);
   });
 
-  it("deletes a trigger and reports whether it existed", () => {
+  it("deletes a trigger and reports whether it existed", async () => {
     const { engine, configPath } = setup();
-    expect(engine.deleteTrigger("brand")).toBe(true);
-    expect(engine.deleteTrigger("brand")).toBe(false);
+    expect(await engine.deleteTrigger("brand")).toBe(true);
+    expect(await engine.deleteTrigger("brand")).toBe(false);
     expect(engine.listTriggers()).not.toContain("brand");
     expect(readFileSync(configPath, "utf8")).not.toContain("name: brand");
   });
 
-  it("refuses to persist when created without a config path", () => {
+  it("refuses to persist when created without a config path", async () => {
     const { engine } = setup({ configPath: false });
-    expect(() => engine.deleteTrigger("brand")).toThrow(/config path/);
+    await expect(engine.deleteTrigger("brand")).rejects.toThrow(/config path/);
   });
 });
 
@@ -176,15 +176,15 @@ describe("engine sources, drafts and status", () => {
     const { engine, store } = setup();
     const result = await engine.testSource("feed", { keywords: ["acme"] });
     expect(result.posts).toHaveLength(1);
-    expect(store.hasSeen("brand", "fake-src", "p1")).toBe(false);
-    expect(store.getCursor("fake-src", "feed")).toBeUndefined();
+    expect(await store.hasSeen("brand", "fake-src", "p1")).toBe(false);
+    expect(await store.getCursor("fake-src", "feed")).toBeUndefined();
     await expect(engine.testSource("missing")).rejects.toThrow(/Unknown source/);
   });
 
   it("returns the stored draft and regenerates on demand", async () => {
     const { engine } = setup();
     await engine.runTrigger("brand");
-    const action = engine.listPending()[0]!;
+    const action = (await engine.listPending())[0]!;
 
     expect(await engine.draftReply(action.id)).toBe("Re: Acme shipped something");
     expect(await engine.draftReply(action.id, { regenerate: true })).toBe(
@@ -195,29 +195,29 @@ describe("engine sources, drafts and status", () => {
   it("edits a pending reply, then approves it with the edited text", async () => {
     const { engine, published } = setup();
     await engine.runTrigger("brand");
-    const action = engine.listPending()[0]!;
+    const action = (await engine.listPending())[0]!;
 
-    const edited = engine.editAction(action.id, "hand-written reply");
+    const edited = await engine.editAction(action.id, "hand-written reply");
     expect(edited.replyText).toBe("hand-written reply");
 
     const approved = await engine.approve(action.id);
     expect(approved.status).toBe("posted");
     expect(published[0]?.text).toBe("hand-written reply");
-    expect(() => engine.editAction(action.id, "too late")).toThrow(/only pending/);
+    await expect(engine.editAction(action.id, "too late")).rejects.toThrow(/only pending/);
   });
 
   it("reports pending count, rate budget and the last run", async () => {
     const { engine } = setup();
-    const before = engine.getStatus();
+    const before = await engine.getStatus();
     expect(before.pending).toBe(0);
     expect(before.rateBudget.brand).toEqual({ usedLastHour: 0, usedLastDay: 0 });
 
     await engine.runTrigger("brand");
 
-    const after = engine.getStatus();
+    const after = await engine.getStatus();
     expect(after.pending).toBe(1);
     expect(after.rateBudget.brand?.usedLastHour).toBe(1);
     expect(after.triggers[0]?.lastRun?.summary.matched).toBe(1);
-    expect(engine.listActions()).toHaveLength(1);
+    expect(await engine.listActions()).toHaveLength(1);
   });
 });

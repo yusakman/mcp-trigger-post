@@ -104,7 +104,7 @@ describe("createEngine / runTrigger (approval)", () => {
     const first = await engine.runTrigger("brand");
     expect(first).toMatchObject({ scanned: 2, matched: 1, actions: 1, dryRun: false });
 
-    const pending = store.listPending();
+    const pending = await store.listPending();
     expect(pending).toHaveLength(1);
     expect(pending[0]).toMatchObject({
       triggerId: "brand",
@@ -128,16 +128,16 @@ describe("createEngine / runTrigger (approval)", () => {
     const { engine, store } = setup({ posts: [makePost()], config, now });
 
     await engine.runTrigger("brand");
-    expect(store.countRateEvents("brand", "2024-04-01T00:00:00.000Z")).toBe(1);
-    expect(store.getAuthorCooldown("brand", "fake-src", "u1")).toBe("2024-05-01T00:00:00.000Z");
+    expect(await store.countRateEvents("brand", "2024-04-01T00:00:00.000Z")).toBe(1);
+    expect(await store.getAuthorCooldown("brand", "fake-src", "u1")).toBe("2024-05-01T00:00:00.000Z");
   });
 
   it("does not touch the store in dry-run mode", async () => {
     const { engine, store } = setup({ posts: [makePost()] });
     const summary = await engine.runTrigger("brand", { dryRun: true });
     expect(summary).toMatchObject({ matched: 1, actions: 1, dryRun: true });
-    expect(store.listPending()).toHaveLength(0);
-    expect(store.hasSeen("brand", "fake-src", "p1")).toBe(false);
+    expect(await store.listPending()).toHaveLength(0);
+    expect(await store.hasSeen("brand", "fake-src", "p1")).toBe(false);
   });
 });
 
@@ -170,10 +170,10 @@ describe("createEngine / runTrigger (auto)", () => {
       inReplyTo: { provider: "fake-src", sourceId: "p1", url: "https://example.com/p1" },
     });
 
-    const record = store.findAction("brand", "fake-src", "p1");
+    const record = await store.findAction("brand", "fake-src", "p1");
     expect(record?.status).toBe("posted");
     expect(record?.postedAt).not.toBeNull();
-    expect(store.listPending()).toHaveLength(0);
+    expect(await store.listPending()).toHaveLength(0);
   });
 
   it("marks the action failed when the target errors", async () => {
@@ -195,7 +195,7 @@ describe("createEngine / runTrigger (auto)", () => {
     });
     await engine.runTrigger("brand");
     expect(published).toHaveLength(1);
-    const record = store.findAction("brand", "fake-src", "p1");
+    const record = await store.findAction("brand", "fake-src", "p1");
     expect(record?.status).toBe("failed");
     expect(record?.error).toBe("boom");
   });
@@ -222,7 +222,7 @@ describe("createEngine / policy block", () => {
     const { engine, store } = setup({ posts: [makePost()], config });
     const summary = await engine.runTrigger("brand");
     expect(summary.actions).toBe(0);
-    expect(store.listPending()).toHaveLength(0);
+    expect(await store.listPending()).toHaveLength(0);
   });
 });
 
@@ -230,24 +230,24 @@ describe("createEngine / approve and reject", () => {
   it("approves a pending action by posting it", async () => {
     const { engine, store, published } = setup({ posts: [makePost()] });
     await engine.runTrigger("brand");
-    const pending = store.listPending();
+    const pending = await store.listPending();
     expect(pending).toHaveLength(1);
 
     const approved = await engine.approve(pending[0]!.id);
     expect(approved.status).toBe("posted");
     expect(approved.postedAt).not.toBeNull();
     expect(published).toHaveLength(1);
-    expect(store.listPending()).toHaveLength(0);
+    expect(await store.listPending()).toHaveLength(0);
   });
 
   it("rejects a pending action", async () => {
     const { engine, store } = setup({ posts: [makePost()] });
     await engine.runTrigger("brand");
-    const pending = store.listPending();
-    const rejected = engine.reject(pending[0]!.id, "not relevant");
+    const pending = await store.listPending();
+    const rejected = await engine.reject(pending[0]!.id, "not relevant");
     expect(rejected.status).toBe("rejected");
     expect(rejected.error).toBe("not relevant");
-    expect(store.listPending()).toHaveLength(0);
+    expect(await store.listPending()).toHaveLength(0);
   });
 });
 
@@ -277,7 +277,7 @@ describe("createEngine / errors and guards", () => {
   it("throws for unknown triggers and non-pending approvals", async () => {
     const { engine } = setup({ posts: [] });
     await expect(engine.runTrigger("missing")).rejects.toThrow(/Unknown trigger/);
-    expect(() => engine.reject("nope")).toThrow(/Unknown action/);
+    await expect(engine.reject("nope")).rejects.toThrow(/Unknown action/);
   });
 });
 

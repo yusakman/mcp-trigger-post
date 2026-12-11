@@ -9,6 +9,8 @@ import type { ActionRecord, ActionStatus, ActionUpdate, NewAction, Store } from 
  * - WAL + busy timeout make a single file safe for a running worker plus CLI/MCP readers.
  * - Migrations are versioned through `PRAGMA user_version`, applied lazily on startup.
  * - `path: ":memory:"` gives an ephemeral store for tests.
+ * - The {@link Store} contract is asynchronous (so Postgres can implement it), but the driver is
+ *   synchronous internally: each method performs its write and resolves immediately.
  */
 
 const MIGRATIONS: readonly string[] = [
@@ -133,7 +135,7 @@ export class SqliteStore implements Store {
 
   // --- dedup -----------------------------------------------------------------
 
-  hasSeen(triggerId: string, provider: string, sourceId: string): boolean {
+  async hasSeen(triggerId: string, provider: string, sourceId: string): Promise<boolean> {
     const row = this.db
       .prepare(
         "SELECT 1 AS one FROM posts_seen WHERE trigger_id = ? AND provider = ? AND source_id = ?",
@@ -142,7 +144,12 @@ export class SqliteStore implements Store {
     return row !== undefined;
   }
 
-  markSeen(triggerId: string, provider: string, sourceId: string, firstSeen?: string): boolean {
+  async markSeen(
+    triggerId: string,
+    provider: string,
+    sourceId: string,
+    firstSeen?: string,
+  ): Promise<boolean> {
     const info = this.db
       .prepare(
         "INSERT OR IGNORE INTO posts_seen (trigger_id, provider, source_id, first_seen) VALUES (?, ?, ?, ?)",
@@ -153,14 +160,14 @@ export class SqliteStore implements Store {
 
   // --- cursors ---------------------------------------------------------------
 
-  getCursor(provider: string, sourceName: string): string | undefined {
+  async getCursor(provider: string, sourceName: string): Promise<string | undefined> {
     const row = this.db
       .prepare("SELECT cursor FROM cursors WHERE provider = ? AND source_name = ?")
       .get(provider, sourceName) as { cursor: string } | undefined;
     return row?.cursor;
   }
 
-  setCursor(provider: string, sourceName: string, cursor: string): void {
+  async setCursor(provider: string, sourceName: string, cursor: string): Promise<void> {
     this.db
       .prepare(
         `INSERT INTO cursors (provider, source_name, cursor, updated_at)
@@ -173,7 +180,7 @@ export class SqliteStore implements Store {
 
   // --- actions ---------------------------------------------------------------
 
-  createAction(action: NewAction): string {
+  async createAction(action: NewAction): Promise<string> {
     const id = action.id ?? randomUUID();
     const createdAt = action.createdAt ?? new Date().toISOString();
 
@@ -211,14 +218,18 @@ export class SqliteStore implements Store {
     })();
   }
 
-  getAction(id: string): ActionRecord | undefined {
+  async getAction(id: string): Promise<ActionRecord | undefined> {
     const row = this.db.prepare("SELECT * FROM actions WHERE id = ?").get(id) as
       | ActionRow
       | undefined;
     return row === undefined ? undefined : mapActionRow(row);
   }
 
-  findAction(triggerId: string, provider: string, sourceId: string): ActionRecord | undefined {
+  async findAction(
+    triggerId: string,
+    provider: string,
+    sourceId: string,
+  ): Promise<ActionRecord | undefined> {
     const row = this.db
       .prepare(
         "SELECT * FROM actions WHERE trigger_id = ? AND provider = ? AND source_id = ?",
@@ -227,14 +238,16 @@ export class SqliteStore implements Store {
     return row === undefined ? undefined : mapActionRow(row);
   }
 
-  listPending(limit = 100): ActionRecord[] {
+  async listPending(limit = 100): Promise<ActionRecord[]> {
     const rows = this.db
       .prepare("SELECT * FROM actions WHERE status = 'pending' ORDER BY created_at ASC LIMIT ?")
       .all(limit) as ActionRow[];
     return rows.map(mapActionRow);
   }
 
-  listActions(options: { limit?: number; status?: ActionStatus } = {}): ActionRecord[] {
+  async listActions(
+    options: { limit?: number; status?: ActionStatus } = {},
+  ): Promise<ActionRecord[]> {
     const limit = options.limit ?? 100;
     if (options.status !== undefined) {
       const rows = this.db
@@ -248,7 +261,7 @@ export class SqliteStore implements Store {
     return rows.map(mapActionRow);
   }
 
-  updateAction(id: string, update: ActionUpdate): void {
+  async updateAction(id: string, update: ActionUpdate): Promise<void> {
     const assignments: string[] = [];
     const params: Record<string, unknown> = { id };
 
@@ -285,20 +298,24 @@ export class SqliteStore implements Store {
 
   // --- policy bookkeeping ----------------------------------------------------
 
-  recordRateEvent(triggerId: string, ts?: string): void {
+  async recordRateEvent(triggerId: string, ts?: string): Promise<void> {
     this.db
       .prepare("INSERT INTO rate_events (trigger_id, ts) VALUES (?, ?)")
       .run(triggerId, ts ?? new Date().toISOString());
   }
 
-  countRateEvents(triggerId: string, since: string): number {
+  async countRateEvents(triggerId: string, since: string): Promise<number> {
     const row = this.db
       .prepare("SELECT COUNT(*) AS n FROM rate_events WHERE trigger_id = ? AND ts >= ?")
       .get(triggerId, since) as { n: number };
     return row.n;
   }
 
-  getAuthorCooldown(triggerId: string, provider: string, authorId: string): string | undefined {
+  async getAuthorCooldown(
+    triggerId: string,
+    provider: string,
+    authorId: string,
+  ): Promise<string | undefined> {
     const row = this.db
       .prepare(
         "SELECT last_action_at FROM author_cooldowns WHERE trigger_id = ? AND provider = ? AND author_id = ?",
@@ -307,12 +324,12 @@ export class SqliteStore implements Store {
     return row?.last_action_at;
   }
 
-  setAuthorCooldown(
+  async setAuthorCooldown(
     triggerId: string,
     provider: string,
     authorId: string,
     at?: string,
-  ): void {
+  ): Promise<void> {
     this.db
       .prepare(
         `INSERT INTO author_cooldowns (trigger_id, provider, author_id, last_action_at)
@@ -323,16 +340,7 @@ export class SqliteStore implements Store {
       .run(triggerId, provider, authorId, at ?? new Date().toISOString());
   }
 
-  close(): void {
+  async close(): Promise<void> {
     this.db.close();
   }
-}
-
-export interface CreateStoreOptions {
-  driver?: "sqlite";
-  path?: string;
-}
-
-export function createStore(options: CreateStoreOptions = {}): Store {
-  return new SqliteStore({ path: options.path });
 }

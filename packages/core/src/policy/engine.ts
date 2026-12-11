@@ -25,16 +25,16 @@ export function createPolicyEngine(options: PolicyEngineOptions): PolicyEngine {
   const clock = options.now ?? (() => new Date());
 
   return {
-    evaluate(input: PolicyInput): PolicyVerdict {
+    async evaluate(input: PolicyInput): Promise<PolicyVerdict> {
       const at = input.now ?? clock();
 
-      const cooldown = checkCooldown(config, store, input, at);
+      const cooldown = await checkCooldown(config, store, input, at);
       if (cooldown !== undefined) return cooldown;
 
       const blocked = checkBlocked(config, input);
       if (blocked !== undefined) return blocked;
 
-      const rate = checkRateLimit(config, store, input, at);
+      const rate = await checkRateLimit(config, store, input, at);
       if (rate !== undefined) return rate;
 
       return { decision: config.mode, reason: `policy mode: ${config.mode}` };
@@ -42,15 +42,15 @@ export function createPolicyEngine(options: PolicyEngineOptions): PolicyEngine {
   };
 }
 
-function checkCooldown(
+async function checkCooldown(
   config: PolicyConfig,
   store: Store,
   input: PolicyInput,
   at: Date,
-): PolicyVerdict | undefined {
+): Promise<PolicyVerdict | undefined> {
   if (config.cooldownPerAuthor === undefined) return undefined;
 
-  const last = store.getAuthorCooldown(input.triggerId, input.provider, input.authorId);
+  const last = await store.getAuthorCooldown(input.triggerId, input.provider, input.authorId);
   if (last === undefined) return undefined;
 
   const window = parseDuration(config.cooldownPerAuthor);
@@ -69,25 +69,25 @@ function checkBlocked(config: PolicyConfig, input: PolicyInput): PolicyVerdict |
   return hit !== undefined ? { decision: "block", reason: `blocked topic/word: ${hit}` } : undefined;
 }
 
-function checkRateLimit(
+async function checkRateLimit(
   config: PolicyConfig,
   store: Store,
   input: PolicyInput,
   at: Date,
-): PolicyVerdict | undefined {
+): Promise<PolicyVerdict | undefined> {
   const limit = config.rateLimit;
   if (limit === undefined) return undefined;
 
   if (limit.maxPerHour !== undefined) {
     const since = new Date(at.getTime() - HOUR_MS).toISOString();
-    if (store.countRateEvents(input.triggerId, since) >= limit.maxPerHour) {
+    if ((await store.countRateEvents(input.triggerId, since)) >= limit.maxPerHour) {
       return { decision: "block", reason: "hourly rate limit reached" };
     }
   }
 
   if (limit.maxPerDay !== undefined) {
     const since = new Date(at.getTime() - DAY_MS).toISOString();
-    if (store.countRateEvents(input.triggerId, since) >= limit.maxPerDay) {
+    if ((await store.countRateEvents(input.triggerId, since)) >= limit.maxPerDay) {
       return { decision: "block", reason: "daily rate limit reached" };
     }
   }

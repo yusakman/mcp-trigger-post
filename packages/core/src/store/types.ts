@@ -53,31 +53,54 @@ export interface ActionUpdate {
   error?: string | null;
 }
 
+/**
+ * The storage contract. Every method is asynchronous so the same interface serves both a
+ * synchronous SQLite file (which simply returns already-resolved values) and a networked
+ * Postgres database (`@mcp-trigger-post/store-postgres`). See docs/ARCHITECTURE.md §5.
+ */
 export interface Store {
   // --- dedup -----------------------------------------------------------------
-  hasSeen(triggerId: string, provider: string, sourceId: string): boolean;
-  /** Returns true when the post was newly recorded (i.e. not seen before). */
-  markSeen(triggerId: string, provider: string, sourceId: string, firstSeen?: string): boolean;
+  hasSeen(triggerId: string, provider: string, sourceId: string): Promise<boolean>;
+  /** Resolves true when the post was newly recorded (i.e. not seen before). */
+  markSeen(
+    triggerId: string,
+    provider: string,
+    sourceId: string,
+    firstSeen?: string,
+  ): Promise<boolean>;
 
   // --- scan cursors ----------------------------------------------------------
-  getCursor(provider: string, sourceName: string): string | undefined;
-  setCursor(provider: string, sourceName: string, cursor: string): void;
+  getCursor(provider: string, sourceName: string): Promise<string | undefined>;
+  setCursor(provider: string, sourceName: string, cursor: string): Promise<void>;
 
   // --- actions (idempotent per trigger+provider+sourceId) --------------------
-  createAction(action: NewAction): string;
-  getAction(id: string): ActionRecord | undefined;
+  createAction(action: NewAction): Promise<string>;
+  getAction(id: string): Promise<ActionRecord | undefined>;
   /** Look up the unique action for a (trigger, provider, source) triple. */
-  findAction(triggerId: string, provider: string, sourceId: string): ActionRecord | undefined;
-  listPending(limit?: number): ActionRecord[];
+  findAction(
+    triggerId: string,
+    provider: string,
+    sourceId: string,
+  ): Promise<ActionRecord | undefined>;
+  listPending(limit?: number): Promise<ActionRecord[]>;
   /** List actions, newest first, optionally filtered by status. */
-  listActions(options?: { limit?: number; status?: ActionStatus }): ActionRecord[];
-  updateAction(id: string, update: ActionUpdate): void;
+  listActions(options?: { limit?: number; status?: ActionStatus }): Promise<ActionRecord[]>;
+  updateAction(id: string, update: ActionUpdate): Promise<void>;
 
   // --- policy bookkeeping ----------------------------------------------------
-  recordRateEvent(triggerId: string, ts?: string): void;
-  countRateEvents(triggerId: string, since: string): number;
-  getAuthorCooldown(triggerId: string, provider: string, authorId: string): string | undefined;
-  setAuthorCooldown(triggerId: string, provider: string, authorId: string, at?: string): void;
+  recordRateEvent(triggerId: string, ts?: string): Promise<void>;
+  countRateEvents(triggerId: string, since: string): Promise<number>;
+  getAuthorCooldown(
+    triggerId: string,
+    provider: string,
+    authorId: string,
+  ): Promise<string | undefined>;
+  setAuthorCooldown(
+    triggerId: string,
+    provider: string,
+    authorId: string,
+    at?: string,
+  ): Promise<void>;
 
-  close(): void;
+  close(): Promise<void>;
 }

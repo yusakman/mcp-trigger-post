@@ -1,5 +1,10 @@
-import { TriggerSchema, type Config, type EndpointConfig, type TriggerConfig } from "../config/schema";
-import { deleteTriggerInFile, upsertTriggerInFile } from "../config/writer";
+import {
+  TriggerSchema,
+  type Config,
+  type EndpointConfig,
+  type TriggerConfig,
+} from "../config/schema";
+import { fileConfigPersistence, type ConfigPersistence } from "../config/persist";
 import { createLlmAdapter } from "../llm/factory";
 import type { LlmAdapter } from "../llm/types";
 import { createMatcher } from "../match";
@@ -36,18 +41,32 @@ import type {
  * {@link ActionRecord} per matched post. `approve`/`reject` drive the approval queue.
  */
 
+/**
+ * Resolves the auth fields for an endpoint at instantiation time. A hosted backend uses this to
+ * inject per-tenant secrets (decrypted at run time) instead of baking them into the `Config`.
+ * Defaults to the endpoint's own `auth` (already `${VAR}`-resolved by the loader).
+ */
+export type AuthResolver = (
+  endpoint: EndpointConfig,
+  ctx: RuntimeContext,
+) => Record<string, string>;
+
 export interface EngineOptions {
   config: Config;
   registry: ProviderRegistry;
   store: Store;
   logger: Logger;
-  /** Path to the config file, required to persist `upsertTrigger` / `deleteTrigger`. */
+  /** Path to the config file, required to persist `upsertTrigger` / `deleteTrigger` by file. */
   configPath?: string;
+  /** Replaces the file-based config persistence (e.g. rows in a database). */
+  persist?: ConfigPersistence;
   /** Invoked after a trigger is added/updated/removed, so an owner can reload state. */
   onConfigChange?: () => void;
   /** Overrides `createLlmAdapter(config.defaults.llm)` (tests / dry-runs). */
   llm?: LlmAdapter;
   env?: Record<string, string | undefined>;
+  /** Per-endpoint auth injection (per-tenant secrets); see {@link AuthResolver}. */
+  resolveAuth?: AuthResolver;
   now?: () => Date;
   fetch?: typeof fetch;
 }
@@ -69,8 +88,11 @@ export function createEngine(options: EngineOptions): Engine {
   const { registry, store, logger } = options;
   let config = options.config;
   const configPath = options.configPath;
+  const persistence: ConfigPersistence | undefined =
+    options.persist ?? (configPath !== undefined ? fileConfigPersistence(configPath) : undefined);
   const now = options.now ?? (() => new Date());
   const env = options.env ?? {};
+  const resolveAuth = options.resolveAuth;
   const llm = options.llm ?? createLlmAdapter(config.defaults.llm, fetchDeps(options));
   const llmJudge = createLlmJudge(llm);
   const runs = new Map<string, RunStatus>();
@@ -87,17 +109,19 @@ export function createEngine(options: EngineOptions): Engine {
     const providerConfig: ProviderConfig = {
       id: name,
       provider: endpoint.provider,
-      auth: endpoint.auth,
+      auth: resolveAuth !== undefined ? resolveAuth(endpoint, ctx) : endpoint.auth,
       options: module.optionsSchema.parse(endpoint.options),
     };
     return module.create(providerConfig, ctx) as T;
   }
 
-  function requireConfigPath(): string {
-    if (configPath === undefined) {
-      throw new Error("This engine was created without a config path; cannot persist triggers");
+  function requirePersistence(): ConfigPersistence {
+    if (persistence === undefined) {
+      throw new Error(
+        "This engine was created without a config path or persistence; cannot persist triggers",
+      );
     }
-    return configPath;
+    return persistence;
   }
 
   async function publishRecord(record: ActionRecord, dryRun: boolean): Promise<PublishResult> {
@@ -115,7 +139,10 @@ export function createEngine(options: EngineOptions): Engine {
     });
   }
 
-  async function runTrigger(name: string, runOptions?: { dryRun?: boolean }): Promise<RunSummary> {
+  async function runTrigger(
+    name: string,
+    runOptions?: { dryRun?: boolean },
+  ): Promise<RunSummary> {
     const dryRun = runOptions?.dryRun ?? false;
     const trigger = config.triggers.find((candidate) => candidate.name === name);
     if (trigger === undefined) throw new Error(`Unknown trigger "${name}"`);
@@ -146,7 +173,7 @@ export function createEngine(options: EngineOptions): Engine {
       let result: ScanResult;
       try {
         const source = instantiate<SourceProvider>(sourceName, endpoint);
-        const cursor = store.getCursor(endpoint.provider, sourceName);
+        const cursor = await store.getCursor(endpoint.provider, sourceName);
         result = await source.scan({
           query: {},
           ...(cursor !== undefined ? { cursor } : {}),
@@ -159,8 +186,8 @@ export function createEngine(options: EngineOptions): Engine {
       summary.scanned += result.posts.length;
 
       for (const post of result.posts) {
-        if (store.hasSeen(name, post.provider, post.sourceId)) continue;
-        if (!dryRun) store.markSeen(name, post.provider, post.sourceId);
+        if (await store.hasSeen(name, post.provider, post.sourceId)) continue;
+        if (!dryRun) await store.markSeen(name, post.provider, post.sourceId);
 
         const match = await matcher.test({ post, logger });
         if (!match.matched) continue;
@@ -180,7 +207,7 @@ export function createEngine(options: EngineOptions): Engine {
 
         if (verdict.decision === "block") {
           if (!dryRun) {
-            store.createAction({
+            await store.createAction({
               triggerId: name,
               provider: post.provider,
               sourceId: post.sourceId,
@@ -206,7 +233,7 @@ export function createEngine(options: EngineOptions): Engine {
           continue;
         }
 
-        const actionId = store.createAction({
+        const actionId = await store.createAction({
           triggerId: name,
           provider: post.provider,
           sourceId: post.sourceId,
@@ -218,15 +245,15 @@ export function createEngine(options: EngineOptions): Engine {
           createdAt: now().toISOString(),
         });
 
-        store.recordRateEvent(name, now().toISOString());
+        await store.recordRateEvent(name, now().toISOString());
         if (policyConfig.cooldownPerAuthor !== undefined) {
-          store.setAuthorCooldown(name, post.provider, post.author.id, now().toISOString());
+          await store.setAuthorCooldown(name, post.provider, post.author.id, now().toISOString());
         }
 
         summary.actions += 1;
 
         if (auto) {
-          const record = store.getAction(actionId);
+          const record = await store.getAction(actionId);
           if (record !== undefined) {
             await deliver(actionId, record);
           }
@@ -234,7 +261,7 @@ export function createEngine(options: EngineOptions): Engine {
       }
 
       if (!dryRun && result.nextCursor !== undefined) {
-        store.setCursor(endpoint.provider, sourceName, result.nextCursor);
+        await store.setCursor(endpoint.provider, sourceName, result.nextCursor);
       }
     }
 
@@ -251,7 +278,7 @@ export function createEngine(options: EngineOptions): Engine {
     const decidedAt = now().toISOString();
     try {
       const result = await publishRecord(record, false);
-      store.updateAction(actionId, {
+      await store.updateAction(actionId, {
         status: result.ok ? "posted" : "failed",
         decidedAt,
         ...(result.ok ? { postedAt: decidedAt } : {}),
@@ -259,18 +286,18 @@ export function createEngine(options: EngineOptions): Engine {
         ...(result.ok ? {} : { error: result.error ?? "publish failed" }),
       });
     } catch (error) {
-      store.updateAction(actionId, { status: "failed", decidedAt, error: describe(error) });
+      await store.updateAction(actionId, { status: "failed", decidedAt, error: describe(error) });
     }
-    return store.getAction(actionId) ?? record;
+    return (await store.getAction(actionId)) ?? record;
   }
 
-  function requireAction(actionId: string): ActionRecord {
-    const record = store.getAction(actionId);
+  async function requireAction(actionId: string): Promise<ActionRecord> {
+    const record = await store.getAction(actionId);
     if (record === undefined) throw new Error(`Unknown action "${actionId}"`);
     return record;
   }
 
-  function rateBudgetFor(trigger: TriggerConfig): RateBudget {
+  async function rateBudgetFor(trigger: TriggerConfig): Promise<RateBudget> {
     const policy = trigger.action.policy ?? config.defaults.policy;
     const at = now().getTime();
     return {
@@ -280,8 +307,8 @@ export function createEngine(options: EngineOptions): Engine {
       ...(policy.rateLimit?.maxPerDay !== undefined
         ? { maxPerDay: policy.rateLimit.maxPerDay }
         : {}),
-      usedLastHour: store.countRateEvents(trigger.name, new Date(at - HOUR_MS).toISOString()),
-      usedLastDay: store.countRateEvents(trigger.name, new Date(at - DAY_MS).toISOString()),
+      usedLastHour: await store.countRateEvents(trigger.name, new Date(at - HOUR_MS).toISOString()),
+      usedLastDay: await store.countRateEvents(trigger.name, new Date(at - DAY_MS).toISOString()),
     };
   }
 
@@ -296,8 +323,8 @@ export function createEngine(options: EngineOptions): Engine {
       return config.triggers.find((trigger) => trigger.name === name);
     },
 
-    upsertTrigger(trigger: TriggerConfig) {
-      const path = requireConfigPath();
+    async upsertTrigger(trigger: TriggerConfig) {
+      const persist = requirePersistence();
       const parsed = TriggerSchema.parse(trigger);
 
       for (const source of parsed.sources) {
@@ -309,7 +336,7 @@ export function createEngine(options: EngineOptions): Engine {
         throw new Error(`Trigger "${parsed.name}" references unknown target "${parsed.action.target}"`);
       }
 
-      upsertTriggerInFile(path, parsed);
+      await persist.upsert(parsed);
       const index = config.triggers.findIndex((candidate) => candidate.name === parsed.name);
       if (index >= 0) config.triggers[index] = parsed;
       else config.triggers.push(parsed);
@@ -317,9 +344,9 @@ export function createEngine(options: EngineOptions): Engine {
       return parsed;
     },
 
-    deleteTrigger(name: string) {
-      const path = requireConfigPath();
-      const deleted = deleteTriggerInFile(path, name);
+    async deleteTrigger(name: string) {
+      const persist = requirePersistence();
+      const deleted = await persist.remove(name);
       if (deleted) {
         config = { ...config, triggers: config.triggers.filter((trigger) => trigger.name !== name) };
         options.onConfigChange?.();
@@ -341,18 +368,18 @@ export function createEngine(options: EngineOptions): Engine {
     listTriggers() {
       return config.triggers.map((trigger) => trigger.name);
     },
-    listPending(limit?: number) {
+    async listPending(limit?: number) {
       return store.listPending(limit);
     },
-    listActions(listOptions?: { limit?: number; status?: ActionStatus }) {
+    async listActions(listOptions?: { limit?: number; status?: ActionStatus }) {
       return store.listActions(listOptions);
     },
-    getAction(actionId: string) {
+    async getAction(actionId: string) {
       return store.getAction(actionId);
     },
 
     async draftReply(actionId: string, draftOptions?: { regenerate?: boolean }) {
-      const record = requireAction(actionId);
+      const record = await requireAction(actionId);
       if (draftOptions?.regenerate !== true) return record.replyText ?? "";
 
       const trigger = config.triggers.find((candidate) => candidate.name === record.triggerId);
@@ -364,38 +391,38 @@ export function createEngine(options: EngineOptions): Engine {
       return generateReply({ action: trigger.action, post: toPost(context.post), llm });
     },
 
-    editAction(actionId: string, replyText: string) {
-      const record = requireAction(actionId);
+    async editAction(actionId: string, replyText: string) {
+      const record = await requireAction(actionId);
       if (record.status !== "pending") {
         throw new Error(`Action "${actionId}" is ${record.status}; only pending actions can be edited`);
       }
-      store.updateAction(actionId, { replyText });
-      const updated = store.getAction(actionId);
+      await store.updateAction(actionId, { replyText });
+      const updated = await store.getAction(actionId);
       if (updated === undefined) throw new Error(`Action "${actionId}" disappeared`);
       return updated;
     },
 
     async approve(actionId: string) {
-      const record = requireAction(actionId);
+      const record = await requireAction(actionId);
       if (record.status !== "pending") {
         throw new Error(`Action "${actionId}" is ${record.status}; only pending actions can be approved`);
       }
       return deliver(actionId, record);
     },
 
-    reject(actionId: string, reason?: string) {
-      requireAction(actionId);
-      store.updateAction(actionId, {
+    async reject(actionId: string, reason?: string) {
+      await requireAction(actionId);
+      await store.updateAction(actionId, {
         status: "rejected",
         decidedAt: now().toISOString(),
         ...(reason !== undefined ? { error: reason } : {}),
       });
-      const updated = store.getAction(actionId);
+      const updated = await store.getAction(actionId);
       if (updated === undefined) throw new Error(`Action "${actionId}" disappeared`);
       return updated;
     },
 
-    getStatus(): EngineStatus {
+    async getStatus(): Promise<EngineStatus> {
       const triggers: TriggerStatus[] = config.triggers.map((trigger) => {
         const lastRun = runs.get(trigger.name);
         return {
@@ -411,18 +438,20 @@ export function createEngine(options: EngineOptions): Engine {
       });
 
       const rateBudget: Record<string, RateBudget> = {};
-      for (const trigger of config.triggers) rateBudget[trigger.name] = rateBudgetFor(trigger);
+      for (const trigger of config.triggers) {
+        rateBudget[trigger.name] = await rateBudgetFor(trigger);
+      }
 
       return {
         triggers,
         providers: registry.list(),
-        pending: store.listPending().length,
+        pending: (await store.listPending()).length,
         rateBudget,
       };
     },
 
     close() {
-      store.close();
+      return store.close();
     },
   };
 }

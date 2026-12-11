@@ -109,7 +109,7 @@ async function setup(): Promise<Harness> {
     async close() {
       await client.close();
       await server.close();
-      engine.close();
+      await engine.close();
     },
   };
 }

@@ -78,29 +78,29 @@ export interface Engine extends Runner {
   // --- config + triggers -----------------------------------------------------
   getConfig(): Config;
   getTrigger(name: string): TriggerConfig | undefined;
-  /** Persist a trigger to the config file and update the in-memory config. */
-  upsertTrigger(trigger: TriggerConfig): TriggerConfig;
-  /** Remove a trigger from the config file and the in-memory config. */
-  deleteTrigger(name: string): boolean;
+  /** Persist a trigger (file or injected persistence) and update the in-memory config. */
+  upsertTrigger(trigger: TriggerConfig): Promise<TriggerConfig>;
+  /** Remove a trigger from persistence and the in-memory config. */
+  deleteTrigger(name: string): Promise<boolean>;
   /** Dry-run scan of a single source without advancing cursors or recording posts. */
   testSource(sourceName: string, query?: ScanQuery): Promise<ScanResult>;
 
   // --- providers + queue -----------------------------------------------------
   listProviders(): ProviderInfo[];
   listTriggers(): string[];
-  listPending(limit?: number): ActionRecord[];
-  listActions(options?: { limit?: number; status?: ActionStatus }): ActionRecord[];
-  getAction(id: string): ActionRecord | undefined;
+  listPending(limit?: number): Promise<ActionRecord[]>;
+  listActions(options?: { limit?: number; status?: ActionStatus }): Promise<ActionRecord[]>;
+  getAction(id: string): Promise<ActionRecord | undefined>;
 
   // --- approvals -------------------------------------------------------------
   /** Produce (or return) the drafted reply text for a pending action. */
   draftReply(actionId: string, options?: DraftReplyOptions): Promise<string>;
   /** Replace a pending action's reply text without posting it. */
-  editAction(actionId: string, replyText: string): ActionRecord;
+  editAction(actionId: string, replyText: string): Promise<ActionRecord>;
   approve(actionId: string): Promise<ActionRecord>;
-  reject(actionId: string, reason?: string): ActionRecord;
+  reject(actionId: string, reason?: string): Promise<ActionRecord>;
 
   // --- observability + lifecycle --------------------------------------------
-  getStatus(): EngineStatus;
-  close(): void;
+  getStatus(): Promise<EngineStatus>;
+  close(): Promise<void>;
 }
