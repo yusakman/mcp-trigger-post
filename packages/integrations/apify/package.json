@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/apify",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Apify source provider for mcp-trigger-post: run Actors/tasks and map dataset items to Posts.",
   "license": "MIT",
   "publishConfig": { "access": "public" },

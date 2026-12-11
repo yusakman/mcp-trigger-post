@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/firecrawl",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Firecrawl source provider for mcp-trigger-post: scrape pages or search the web and map results to Posts.",
   "license": "MIT",
   "publishConfig": { "access": "public" },

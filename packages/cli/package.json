@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/cli",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "CLI runner for the trigger engine (start, run, queue, approve).",
   "license": "MIT",
   "publishConfig": { "access": "public" },

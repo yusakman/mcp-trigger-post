@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/reddit",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Reddit provider for mcp-trigger-post: scan subreddits/search and post or comment via the OAuth API.",
   "license": "MIT",
   "publishConfig": { "access": "public" },
