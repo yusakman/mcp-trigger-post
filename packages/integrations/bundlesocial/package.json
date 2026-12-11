@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/bundlesocial",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "bundle.social target provider for mcp-trigger-post: fan out a post to many networks in one request.",
   "license": "MIT",
   "publishConfig": { "access": "public" },

@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/rss",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "RSS/Atom source provider for mcp-trigger-post: scan feeds and normalise entries to Posts.",
   "license": "MIT",
   "publishConfig": { "access": "public" },

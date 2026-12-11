@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/provider-kit",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shared toolkit for writing mcp-trigger-post providers: defineProvider, resilient HTTP, typed errors.",
   "license": "MIT",
   "publishConfig": { "access": "public" },

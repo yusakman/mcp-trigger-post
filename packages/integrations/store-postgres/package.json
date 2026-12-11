@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/store-postgres",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Postgres Store driver for mcp-trigger-post: durable, multi-tenant state for hosted deployments.",
   "license": "MIT",
   "publishConfig": { "access": "public" },

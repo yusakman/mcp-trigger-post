@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Trigger engine core: config, providers, matching, policy, storage.",
   "license": "MIT",
   "publishConfig": { "access": "public" },

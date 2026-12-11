@@ -1,6 +1,6 @@
 {
   "name": "@mcp-trigger-post/bluesky",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Bluesky (AT Protocol) provider for mcp-trigger-post: scan posts and publish posts/replies/quotes.",
   "license": "MIT",
   "publishConfig": { "access": "public" },
