@@ -51,4 +51,6 @@ jobs:
           set -euo pipefail
           BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           pnpm dlx wrangler@4 pages project create mcp-trigger-post-docs --production-branch=main || true
+          # A freshly created Pages project can take a moment to become deployable.
+          sleep 5
           pnpm dlx wrangler@4 pages deploy apps/docs/dist --project-name=mcp-trigger-post-docs --branch="$BRANCH"
