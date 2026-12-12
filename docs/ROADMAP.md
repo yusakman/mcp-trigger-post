@@ -55,7 +55,7 @@ API keys into env vars, edits `triggers.yaml`, and runs.
 | Distribution | **published npm package(s) + install-spec URL** (desktop app as turnkey path, later) |
 
 **MVP integrations (priority order):** RSS/HN (scan, no auth) → Bluesky (scan+post, free)
-→ Reddit (scan+post) → Buffer (post fan-out to many) → Firecrawl/Apify (generic scan)
+→ Reddit (scan+post) → BundleSocial (post fan-out to many) → Firecrawl/Apify (generic scan)
 → X/Twitter → LinkedIn.
 
 ---
@@ -129,7 +129,7 @@ sources:
 
 targets:
   my-bluesky: { provider: bluesky, auth: { handle: ${BSKY_HANDLE}, password: ${BSKY_APP_PASSWORD} } }
-  buffer-main: { provider: buffer,  auth: { token: ${BUFFER_TOKEN} } }
+  social: { provider: bundlesocial, auth: { apiKey: ${BUNDLESOCIAL_API_KEY} } }
 
 triggers:
   - name: brand-mentions
@@ -169,7 +169,7 @@ time/channel/language filters. All are composable via `any` / `all` / `not`.
 type Capability = "scan" | "post" | "reply" | "quote" | "comment" | "dm";
 
 interface ProviderModule {
-  id: string;                        // "reddit", "bluesky", "buffer"...
+  id: string;                        // "reddit", "bluesky", "bundlesocial"...
   kind: "source" | "target" | "both";
   capabilities: Capability[];
   create(cfg: ProviderConfig, ctx: RuntimeContext): SourceProvider | TargetProvider;
@@ -322,7 +322,7 @@ already-decided architecture:
 | **0** | Skeleton | pnpm monorepo, `core` types, provider interface, Zod config loader, SQLite store — **done** |
 | **1** | Vertical slice | RSS source → keyword match → LLM reply → approval queue → CLI — **shipped** |
 | **2** | MCP | stdio MCP server exposing the tool/resource surface — **shipped** |
-| **3** | Free APIs | Reddit + Bluesky full scan+post; Buffer target for fan-out — **shipped** |
+| **3** | Free APIs | Reddit + Bluesky full scan+post; BundleSocial target for fan-out — **shipped** |
 | **4** | LLM depth | Adapters (OpenAI/Anthropic/Google/local) + LLM-judge matcher — **shipped** |
 | **5** | Harder nets | X/Twitter, LinkedIn, Firecrawl/Apify generic scan — **shipped** |
 | **6** | Polish | Local web dashboard, retries/backoff, metrics, docs site |

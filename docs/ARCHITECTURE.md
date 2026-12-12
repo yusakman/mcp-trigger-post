@@ -30,8 +30,8 @@ and Mermaid (renders on GitHub).
    └────────┬───────────────────────────────────────────────────────┬─────────────┘
             │  SourceProvider interface                TargetProvider interface    │
    ┌────────▼───────────────────────┐                ┌───────────────▼────────────┐
-   │ reddit  bluesky  rss/hn        │                │ reddit  bluesky  x          │
-   │ x  firecrawl  apify  linkedin  │                │ linkedin  buffer            │
+   │ reddit  bluesky  rss/hn        │                │ reddit  bluesky             │
+   │ firecrawl  apify               │                │ bundlesocial                │
    └────────────────────────────────┘                └─────────────────────────────┘
 ```
 
@@ -40,8 +40,8 @@ flowchart TB
   Host[LLM Host: Claude / GPT / Gemini] -->|MCP stdio| MCP[MCP Server]
   MCP -->|in-process| Core[Core Engine]
   Core --> Store[(SQLite Store)]
-  Core -->|SourceProvider| S[Sources: reddit, bluesky, rss, x, firecrawl, apify]
-  Core -->|TargetProvider| T[Targets: reddit, bluesky, x, linkedin, buffer]
+  Core -->|SourceProvider| S[Sources: reddit, bluesky, rss, firecrawl, apify]
+  Core -->|TargetProvider| T[Targets: reddit, bluesky, bundlesocial]
   Core -->|LLM adapter| LLM[OpenAI / Anthropic / Google / local]
 ```
 

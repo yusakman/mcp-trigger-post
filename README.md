@@ -11,17 +11,23 @@ whole thing over MCP.
 ## Background: why one MCP instead of many
 
 Automating "watch X, then post to Y" today usually means **stitching together several
-MCP servers**: one to gather content (`firecrawl`, `apify`, `rss`, …) and separate ones
-to publish (`buffer`, `hootsuite`, `later`, `upload-post`, …), each with its own auth,
-its own tool surface, and the glue between them that you rebuild for every use case.
-Even with Claude / GPT / Gemini doing the reasoning, *you* still orchestrate the
+MCP servers**: one to gather content (`firecrawl`, `apify`, `rss`, …) and separate,
+third-party ones to publish (`buffer`, `hootsuite`, `later`, `upload-post`, …), each with
+its own auth, its own tool surface, and the glue between them that you rebuild for every
+use case. Even with Claude / GPT / Gemini doing the reasoning, *you* still orchestrate the
 plumbing — and every new trigger means wiring the same pieces again.
 
 **mcp-trigger-post collapses all of that into a single MCP server.** Sources and
 destinations are plugins inside one engine, so you point your model at *this* MCP, pick
-a `provider:` for the source and the target in `triggers.yaml`, and the integration work
-is already done. The stitching lives in the plugin registry, not in your prompt — so you
-describe the logic once instead of reassembling MCPs per trigger.
+a `provider:` for the source and the target in `triggers.yaml`, and each integration is
+written once as a plugin instead of rebuilt for every trigger. The stitching lives in the
+plugin registry, not in your prompt — so you describe the logic once instead of
+reassembling MCPs per trigger.
+
+To be precise: this replaces the *orchestration* of those integrations, not the underlying
+platform work. Providers still talk to real APIs and still need real credentials — the
+difference is that work happens once, in one place, instead of in every prompt and every
+workflow.
 
 > [!IMPORTANT]
 > **Pre-alpha.** Phases 1–5 are runnable: the CLI vertical slice and the **stdio MCP server**
