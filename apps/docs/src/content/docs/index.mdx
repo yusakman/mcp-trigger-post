@@ -33,6 +33,19 @@ An open-source (MIT) trigger engine + MCP server. **Bring your own API keys. No 
   </Card>
 </CardGrid>
 
+## Why a single MCP
+
+Building a trigger today ("watch these pages, then post to my accounts") usually means
+wiring up **several MCP servers** — one per source (`firecrawl` / `apify` / `rss`) and
+one per destination (`buffer` / `hootsuite` / `later` / `upload-post`), each with its own
+auth and tool surface, plus the glue between them that you rebuild for every use case.
+The model can reason about the logic, but you still have to stitch the plumbing.
+
+mcp-trigger-post replaces that with **one MCP server**. Sources and targets are plugins
+inside the same engine: point the model at this MCP, choose a `provider:` for the source
+and the target, and the integration work is already done. No MCP stitching, and no
+rebuilding the same glue for every trigger.
+
 ## Where to next?
 
 <LinkCard

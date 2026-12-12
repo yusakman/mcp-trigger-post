@@ -8,6 +8,21 @@ Define a trigger in YAML ("reply to any post mentioning my brand"), point it at 
 source and a target account, and let the LLM host (Claude / GPT / Gemini) drive the
 whole thing over MCP.
 
+## Background: why one MCP instead of many
+
+Automating "watch X, then post to Y" today usually means **stitching together several
+MCP servers**: one to gather content (`firecrawl`, `apify`, `rss`, …) and separate ones
+to publish (`buffer`, `hootsuite`, `later`, `upload-post`, …), each with its own auth,
+its own tool surface, and the glue between them that you rebuild for every use case.
+Even with Claude / GPT / Gemini doing the reasoning, *you* still orchestrate the
+plumbing — and every new trigger means wiring the same pieces again.
+
+**mcp-trigger-post collapses all of that into a single MCP server.** Sources and
+destinations are plugins inside one engine, so you point your model at *this* MCP, pick
+a `provider:` for the source and the target in `triggers.yaml`, and the integration work
+is already done. The stitching lives in the plugin registry, not in your prompt — so you
+describe the logic once instead of reassembling MCPs per trigger.
+
 > [!IMPORTANT]
 > **Pre-alpha.** Phases 1–5 are runnable: the CLI vertical slice and the **stdio MCP server**
 > that exposes the same engine to an LLM host, a provider-agnostic LLM layer
